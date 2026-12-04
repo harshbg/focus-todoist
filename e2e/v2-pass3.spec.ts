@@ -110,10 +110,11 @@ test.describe('the composer (third pass)', () => {
     const name = box.getByRole('textbox').first();
     await name.fill('Call the plumber tomorrow p1');
     await expect(box.locator('.composer-chips .fselect-face').first()).not.toHaveClass(/unset/);
-    await expect(box.locator('.composer-chips .fselect-value', { hasText: 'P1' })).toBeVisible();
+    // Deep Work: priority is four buttons in the panel rather than a chip.
+    await expect(box.getByRole('radio', { name: 'P1', exact: true })).toHaveAttribute('aria-checked', 'true');
     await name.fill('Call the plumber');
     await expect(box.locator('.composer-chips .fselect-face').first()).toHaveClass(/unset/);
-    await expect(box.locator('.composer-chips .fselect-value', { hasText: 'P1' })).toHaveCount(0);
+    await expect(box.getByRole('radio', { name: 'P1', exact: true })).toHaveAttribute('aria-checked', 'false');
     // No rule above the foot, and the hint is plain text.
     expect(await box.locator('.composer-actions').evaluate((node) => getComputedStyle(node).borderTopWidth)).toBe('0px');
     expect(await box.locator('.composer-hint kbd').first().evaluate((node) => getComputedStyle(node).borderTopWidth)).toBe('0px');

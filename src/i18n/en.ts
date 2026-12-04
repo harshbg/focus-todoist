@@ -19,6 +19,8 @@ export const en = {
   'focus.timeSubtasksShort': 'subtasks',
   'focus.timeOver': 'Over 2 h — split it into subtasks?',
   'focus.timeSplit': 'Add a subtask',
+  'focus.priorityLevel': 'Priority {level}',
+  'focus.priorityNone': 'No priority (P4)',
   'focus.whatNext': 'What will you work on?',
   'focus.focusingOn': 'Focusing',
   'focus.ofTargetToday': 'of {target} today',

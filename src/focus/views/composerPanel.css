@@ -1,0 +1,96 @@
+/* ==========================================================================
+   The add-task window with its planning as a panel on the right (Todoist task
+   "make priority more prominent"). The composer's chips row (.cx-panel) becomes
+   a column of labelled rows beside the task; on a phone it stays the row it
+   was. Only layout lives here: every control is the one the composer had.
+   ========================================================================== */
+
+/* Priority: four levels, each in its own colour, always in view. */
+.pb-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
+.pb-label { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: var(--fs-13); }
+.pb-set { display: inline-flex; gap: 4px; }
+.pb {
+  min-width: 34px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-full);
+  color: var(--pc);
+  background: var(--surface);
+  font-size: var(--fs-12);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.pb:hover { border-color: var(--pc); }
+.pb[aria-checked="true"] { border-color: var(--pc); color: var(--on-accent, #fff); background: var(--pc); }
+/* P4 is "no priority": chosen, it stays quiet rather than grey and loud. */
+.pb:nth-child(4)[aria-checked="true"] { color: var(--text); background: var(--btn-soft); border-color: var(--border-strong); }
+
+/* On a phone the row scrolls sideways: the flag says enough. */
+@media (max-width: 720px) {
+  .pb-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .pb { height: 36px; min-width: 40px; }
+}
+
+/* :root lifts these above the app's own composer rules, which load after this file. */
+@media (min-width: 721px) {
+  :root .sheet.sheet-sm:has(> .composerbox) { width: min(860px, calc(100vw - 56px)); }
+
+  :root .composerbox:has(> .composer-fields > .cx-panel) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 272px;
+    grid-auto-flow: row dense;
+    align-items: start;
+  }
+  :root .composerbox:has(> .composer-fields > .cx-panel) > *,
+  :root .composer-fields:has(> .cx-panel) > * { grid-column: 1; }
+  :root .composer-fields:has(> .cx-panel) > .cx-panel { grid-column: 2; grid-row: 1 / span 8; }
+  :root .composerbox:has(> .composer-fields > .cx-panel) > .composer-actions { grid-column: 1 / -1; }
+
+  /* The panel: one control per row, each saying what it is. */
+  :root .composer-chips.cx-panel {
+    display: flex;
+    align-self: stretch;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 2px;
+    margin: 0;
+    padding: var(--s4) var(--s3);
+    border-left: 1px solid var(--border);
+    background: var(--subtle);
+  }
+  :root .cx-panel > .pb-row { min-height: 40px; padding: 0 6px; }
+  :root .cx-panel .fselect.inchips,
+  :root .cx-panel .datefield.inchips { display: flex; width: 100%; }
+  :root .cx-panel .fselect-face.chipface,
+  :root .cx-panel .fselect-face.chipface.unset {
+    position: static;
+    width: 100%;
+    min-width: 0;
+    height: auto;
+    min-height: 36px;
+    padding: 0 8px;
+    justify-content: flex-start;
+    gap: 8px;
+    border: 0;
+    border-radius: var(--r-sm);
+    background: transparent;
+    font-size: var(--fs-13);
+  }
+  :root .cx-panel .fselect-face.chipface:hover { background: var(--hover); }
+  /* A value not set yet says its name, quietly, where the round icon used to be alone. */
+  :root .cx-panel .fselect-face.chipface.unset .fselect-value {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip: auto;
+  }
+  :root .cx-panel .fselect-face.chipface:not(.unset) { font-weight: 600; }
+  /* Tags already picked sit as a row of their own, still removable. */
+  :root .cx-panel .fselect-face.chipface.tagchip { width: auto; min-height: 28px; border-radius: var(--r-full); background: var(--surface); }
+  /* The tag list opens beside the panel, over the task's side, never over the Add task button. */
+  :root .cx-panel .tagpicker { top: var(--s4); bottom: auto; left: auto; right: calc(100% + 8px); width: 260px; }
+}

@@ -14,7 +14,6 @@ import { Overlay } from './Overlay';
 import { useConfirm } from './Confirm';
 import { Icon } from '../Icon';
 import { PlacementField } from '../PlacementField';
-import { Select } from '../Select';
 import { ProjectSheet, type ProjectSheetTarget } from './ProjectSheet';
 import { DateField } from '../DateField';
 import { TaskNameField } from '../TaskNameField';
@@ -34,6 +33,8 @@ import { newTaskPlacement } from '@/focus/domain/mode';
 import { mergeLabels } from '@/focus/domain/labels';
 import { lineEstimate, overLimit, subtasksTotal, taskMinutes, withLineEstimate } from '@/focus/domain/timeChoice';
 import { TimeChoice } from '@/focus/views/TimeChoice';
+import { PriorityButtons } from '@/focus/views/PriorityButtons';
+import '@/focus/views/composerPanel.css';
 import { canAddToCalendar, composerCalendarLinks } from '@/focus/planBlock';
 import { offerCalendars } from '@/focus/calendarFollowUps';
 import { CalendarChip } from '@/focus/views/CalendarChip';
@@ -612,7 +613,8 @@ export function Composer({
             value that is set is a filled chip saying it, one that is not is a
             dashed "+ Deadline". Every chip is the same picker it always was;
             only its closed face changed. */}
-        <div className="composer-chips composer-tags" role="group" aria-label={t('composer.planning')}>
+        {/* Deep Work: on a wide screen this row is a labelled panel on the right (composerPanel.css). */}
+        <div className="composer-chips composer-tags cx-panel" role="group" aria-label={t('composer.planning')}>
           {/* A repeat answers the same question a date does, so it stands in
               the date's own place: a task cannot be both on Tuesday and every
               Monday. */}
@@ -650,21 +652,8 @@ export function Composer({
             label={t('detail.deadline')}
           />
 
-          <Select
-            variant="chip"
-            label={t('composer.priority')}
-            ariaLabel={t('composer.priority')}
-            unset={priority === 4}
-            unsetLabel={t('composer.priority')}
-            chipIcon={<Icon name="flag" size="sm" style={{ color: `var(--p${priority})` }} />}
-            tint={`var(--p${priority})`}
-            value={String(priority)}
-            onChange={(next) => setPriority(Number(next) as DisplayPriority)}
-            options={([1, 2, 3, 4] as const).map((p) => ({
-              value: String(p),
-              label: `P${p}`,
-            }))}
-          />
+          {/* Deep Work: the four levels in view, one click each, instead of a menu behind a flag. */}
+          <PriorityButtons value={priority} onChange={setPriority} />
 
           {allTags.map((label) => {
             const known = tags.find((l) => l.name === label);

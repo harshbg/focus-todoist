@@ -21,6 +21,8 @@ export const fr: Record<TranslationKey, string> = {
   'focus.timeSubtasksShort': 'sous-tâches',
   'focus.timeOver': 'Plus de 2 h — la découper en sous-tâches ?',
   'focus.timeSplit': 'Ajouter une sous-tâche',
+  'focus.priorityLevel': 'Priorité {level}',
+  'focus.priorityNone': 'Sans priorité (P4)',
   'focus.whatNext': 'Sur quoi allez-vous travailler ?',
   'focus.focusingOn': 'Concentration',
   'focus.ofTargetToday': 'sur {target} aujourd’hui',
