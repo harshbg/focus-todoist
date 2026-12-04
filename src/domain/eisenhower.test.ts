@@ -100,7 +100,8 @@ describe('matrixRoots (#448)', () => {
   });
 
   it('lists the subtask when its parent is outside the chosen horizon', async () => {
-    const tasks = [item({ id: 'parent', due: due('2026-12-01') }), item({ id: 'a', parent_id: 'parent', due: today })];
+    // A parent far in the future: 2026-12-01 was later than the real clock only until December 2026.
+    const tasks = [item({ id: 'parent', due: due('2099-12-01') }), item({ id: 'a', parent_id: 'parent', due: today })];
     expect(ids((await run(tasks, { horizon: 'today' })).cards)).toEqual(['a']);
   });
 

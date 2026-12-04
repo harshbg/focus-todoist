@@ -13,7 +13,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Overlay } from './Overlay';
 import { useConfirm } from './Confirm';
 import { Icon } from '../Icon';
-import { EstimateField } from '../EstimateField';
 import { PlacementField } from '../PlacementField';
 import { Select } from '../Select';
 import { ProjectSheet, type ProjectSheetTarget } from './ProjectSheet';
@@ -21,7 +20,6 @@ import { DateField } from '../DateField';
 import { TaskNameField } from '../TaskNameField';
 import { useT } from '@/hooks/useT';
 import { useStore } from '@/store/store';
-import { formatDuration } from '@/domain/estimates';
 import { markerStyle } from '@/domain/colors';
 import { toTodoistPriority, weekLabel, withoutHorizons, type DisplayPriority, monthLabel } from '@/domain/types';
 import { toApiDate } from '@/domain/dates';
@@ -34,6 +32,8 @@ import { byLabelOrder } from '@/domain/orderKey';
 import { useMode } from '@/focus/mode-store';
 import { newTaskPlacement } from '@/focus/domain/mode';
 import { mergeLabels } from '@/focus/domain/labels';
+import { lineEstimate, overLimit, subtasksTotal, taskMinutes, withLineEstimate } from '@/focus/domain/timeChoice';
+import { TimeChoice } from '@/focus/views/TimeChoice';
 import { canAddToCalendar, composerCalendarLinks } from '@/focus/planBlock';
 import { offerCalendars } from '@/focus/calendarFollowUps';
 import { CalendarChip } from '@/focus/views/CalendarChip';
@@ -503,7 +503,9 @@ export function Composer({
       section_id: sectionId || undefined,
       priority: toTodoistPriority(priority),
       labels: mergeLabels(allLabels, placement.addLabels),
-      ...(minutes !== null ? { estimateMinutes: minutes } : {}),
+      /* Deep Work: with no time of its own, the task takes what its subtasks add up to. */
+      ...(taskMinutes(minutes, pending ? [...subtasks, pending] : subtasks) !== null
+        ? { estimateMinutes: taskMinutes(minutes, pending ? [...subtasks, pending] : subtasks)! } : {}),
       /* A recurrence is sent as the rule and nothing else. Todoist resolves
          it, and a date sent alongside would pin the first occurrence to
          whatever this device worked out — which is the one number the app has
@@ -760,13 +762,20 @@ export function Composer({
               ))}
             </div>
           )}
-          <EstimateChip minutes={minutes} onChange={setMinutes} />
+          {/* Deep Work: one-click times, and the subtasks' total when the task has none. */}
+          <TimeChoice variant="chip" minutes={minutes} onChange={setMinutes}
+            fallback={subtasksTotal([...subtasks, subtaskDraft]) || null} />
 
           {/* Deep Work: the calendars this task's block goes to. */}
           <CalendarChip disabled={!canCalendar} />
 
           {!phone && placement}
         </div>
+        {overLimit(minutes) && <p className="tc-nudge" role="status">
+          {t('focus.timeOver')}
+          <button type="button" className="btn sm" onClick={() => document.querySelector<HTMLInputElement>('.composer-sub.adding input')?.focus()}>
+            {t('focus.timeSplit')}</button>
+        </p>}
 
         {/* Level 3, subtasks: open, with a heading and a count, one of the
             things this composer does that a quick-add does not. */}
@@ -796,6 +805,8 @@ export function Composer({
                 refusals={subtaskRefusals[index] ?? []}
                 onRefusals={(next) => setSubtaskRefusals((prev) => ({ ...prev, [index]: next }))}
               />
+              <TimeChoice variant="line" label={t('focus.subtaskTime')} minutes={lineEstimate(content)}
+                onChange={(next) => setSubtasks((prev) => prev.map((s, i) => (i === index ? withLineEstimate(s, next) : s)))} />
               <button
                 className="iconbtn"
                 aria-label={t('common.cancel')}
@@ -827,6 +838,8 @@ export function Composer({
               refusals={draftRefusals}
               onRefusals={setDraftRefusals}
             />
+            <TimeChoice variant="line" label={t('focus.subtaskTime')} minutes={lineEstimate(subtaskDraft)} disabled={!subtaskDraft.trim()}
+              onChange={(next) => setSubtaskDraft((prev) => withLineEstimate(prev, next))} />
           </div>
         </div>
 
@@ -875,54 +888,3 @@ export function Composer({
   );
 }
 
-/**
- * The estimate as a chip (#113): "+ Estimate" until there is one, then the
- * duration. Clicked, it turns into the estimate field every other place in
- * the app uses, and back into a chip once the number is in.
- */
-function EstimateChip({
-  minutes, onChange,
-}: { minutes: number | null; onChange: (minutes: number | null) => void }) {
-  const { t, locale } = useT();
-  const [editing, setEditing] = useState(false);
-  const faceRef = useRef<HTMLButtonElement>(null);
-  /* Enter and Escape leave the field from the keyboard, and the keyboard
-     goes back to the chip; a click elsewhere leaves the focus where it went. */
-  const refocus = useRef(false);
-
-  useEffect(() => {
-    if (editing || !refocus.current) return;
-    refocus.current = false;
-    faceRef.current?.focus();
-  }, [editing]);
-
-  if (editing) {
-    return (
-      <span
-        className="fselect-face chipface chipedit"
-        onKeyDownCapture={(e) => { if (e.key === 'Enter' || e.key === 'Escape') refocus.current = true; }}
-      >
-        <Icon name="clock" size="sm" />
-        <EstimateField
-          autoFocus
-          minutes={minutes}
-          onCommit={(value) => { onChange(value); setEditing(false); }}
-          onCancel={() => setEditing(false)}
-        />
-      </span>
-    );
-  }
-  return (
-    <button
-      type="button"
-      ref={faceRef}
-      className={`fselect-face chipface${minutes === null ? ' unset' : ''}`}
-      onClick={() => setEditing(true)}
-    >
-      <Icon name="clock" size="sm" />
-      <span className="fselect-value">
-        {minutes === null ? t('composer.duration') : formatDuration(minutes, locale)}
-      </span>
-    </button>
-  );
-}
