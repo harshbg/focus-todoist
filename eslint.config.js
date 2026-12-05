@@ -24,4 +24,7 @@ export default tseslint.config(
   },
   { files: ['e2e/**', 'scripts/**', '*.config.*'], languageOptions: { globals: globals.node } },
   { files: ['public/**/*.js'], languageOptions: { globals: globals.browser, sourceType: 'script' } },
+  /* Deep Work Blocker: a browser extension, with the extension API as a global. */
+  { files: ['extension/**/*.js'], languageOptions: { globals: { ...globals.browser, chrome: 'readonly' } } },
+  { files: ['extension/content.js', 'extension/blocked.js', 'extension/popup.js'], languageOptions: { sourceType: 'script' } },
 );

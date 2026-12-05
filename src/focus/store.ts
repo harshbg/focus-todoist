@@ -349,6 +349,8 @@ if (typeof window !== 'undefined') {
     finishExpired();
   });
   void loadFocusComments();
+  // The blocker extension, when installed, hears about blocks from here (blocker.ts).
+  void import('./blocker').then(({ initBlocker }) => initBlocker());
   followSignal();
   finishExpired();
 }

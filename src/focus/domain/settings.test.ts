@@ -204,4 +204,9 @@ describe('settingsFor', () => {
       lanes: ['Guitar', 'Reading'],
     });
   });
+
+  it('keeps the blocked sites as clean domains', () => {
+    expect(readFocusPreferences({}).blockedSites).toEqual([]);
+    expect(readFocusPreferences({ blockedSites: ['https://www.youtube.com/', 'x.com', 42, 'nope'] }).blockedSites).toEqual(['youtube.com', 'x.com']);
+  });
 });

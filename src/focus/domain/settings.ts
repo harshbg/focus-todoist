@@ -1,4 +1,5 @@
 import { isMatch } from 'date-fns';
+import { readSites } from './blocklist';
 import { CALENDARS } from './calendar';
 import type { Mode } from './mode';
 import {
@@ -75,6 +76,7 @@ export function readFocusPreferences(stored: unknown): FocusPreferences {
     personal: { ...defaults.personal, workdays: [...defaults.personal.workdays], lanes: [...defaults.personal.lanes] },
     guidance: { ...defaults.guidance },
     taskColors: { ...defaults.taskColors },
+    blockedSites: [...defaults.blockedSites],
   };
   if (stored === null || typeof stored !== 'object' || Array.isArray(stored)) return result;
 
@@ -148,5 +150,6 @@ export function readFocusPreferences(stored: unknown): FocusPreferences {
     }
     result.taskColors = colors;
   }
+  if (fields.blockedSites !== undefined) result.blockedSites = readSites(fields.blockedSites);
   return result;
 }

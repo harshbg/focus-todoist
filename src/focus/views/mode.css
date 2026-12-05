@@ -128,3 +128,11 @@
   opacity: 0.6;
 }
 
+
+/* Block distracting sites (BlockerSettings.tsx) */
+.blk-suggest { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; color: var(--muted); font-size: var(--fs-12); }
+.blk-status { margin: 0; color: var(--muted); font-size: var(--fs-13); }
+.blk-status.is-on::before { content: "●"; margin-right: 6px; color: var(--ok); }
+.blk-install { display: grid; gap: 8px; justify-items: start; }
+.blk-install ol { margin: 0; padding-left: 18px; color: var(--muted); font-size: var(--fs-13); line-height: 1.6; }
+.blk-note { margin: 0; color: var(--faint); font-size: var(--fs-12); }

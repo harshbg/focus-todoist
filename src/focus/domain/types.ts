@@ -79,6 +79,8 @@ export interface FocusPreferences extends FocusSettings {
   guidance: { startAlerts: boolean; gentleRestart: boolean; weeklyInsight: boolean };
   /** Custom task title colours shown only in this app (FORMATTING.md §2). */
   taskColors: Record<string, TaskColor>;
+  /** Sites the browser extension blocks while a focus block runs (BLOCKER.md); bare domains. */
+  blockedSites: string[];
 }
 
 export const DEFAULT_FOCUS_PREFERENCES: FocusPreferences = {
@@ -99,4 +101,5 @@ export const DEFAULT_FOCUS_PREFERENCES: FocusPreferences = {
   calendars: [],
   guidance: { startAlerts: false, gentleRestart: false, weeklyInsight: false },
   taskColors: {},
+  blockedSites: [],
 };

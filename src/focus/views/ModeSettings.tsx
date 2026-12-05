@@ -14,6 +14,7 @@ import {
   toggleWorkday,
   toggleWorkProject,
 } from '@/focus/domain/modeSettings';
+import { BlockerSettings } from './BlockerSettings';
 import './mode.css';
 
 const ISO_WORKDAYS: Array<{ day: number; key: TranslationKey }> = [
@@ -27,7 +28,7 @@ const ISO_WORKDAYS: Array<{ day: number; key: TranslationKey }> = [
 ];
 
 /** Matches the Row markup from SettingsView. */
-function Row({
+export function Row({
   title,
   hint,
   children,
@@ -255,6 +256,9 @@ export function ModeSettings() {
           />
         </div>
       </Row>
+
+      {/* Deep Work: sites the browser extension blocks during a focus block. */}
+      <BlockerSettings />
     </>
   );
 }

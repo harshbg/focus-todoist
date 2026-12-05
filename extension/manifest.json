@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "Deep Work Blocker",
+  "version": "1.0.0",
+  "description": "Blocks the sites you choose while a Deep Work with Todoist focus block is running.",
+  "icons": { "128": "icon.png" },
+  "action": { "default_title": "Deep Work Blocker", "default_popup": "popup.html", "default_icon": { "128": "icon.png" } },
+  "background": { "service_worker": "background.js", "type": "module" },
+  "permissions": ["declarativeNetRequest", "storage", "alarms"],
+  "host_permissions": ["<all_urls>"],
+  "content_scripts": [{
+    "matches": ["https://todo.harshgupta.com/*", "https://*.focus-todoist.pages.dev/*", "http://localhost/*"],
+    "js": ["content.js"],
+    "run_at": "document_start"
+  }],
+  "web_accessible_resources": [{ "resources": ["blocked.html", "blocked.css", "blocked.js", "icon.png"], "matches": ["<all_urls>"] }]
+}
