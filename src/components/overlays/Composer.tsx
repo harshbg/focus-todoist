@@ -33,7 +33,8 @@ import { newTaskPlacement } from '@/focus/domain/mode';
 import { mergeLabels } from '@/focus/domain/labels';
 import { lineEstimate, overLimit, subtasksTotal, taskMinutes, withLineEstimate } from '@/focus/domain/timeChoice';
 import { TimeChoice } from '@/focus/views/TimeChoice';
-import { PriorityButtons } from '@/focus/views/PriorityButtons';
+import { Select } from '../Select';
+import { PanelProp, PriorityButtons } from '@/focus/views/PriorityButtons';
 import '@/focus/views/composerPanel.css';
 import { canAddToCalendar, composerCalendarLinks } from '@/focus/planBlock';
 import { offerCalendars } from '@/focus/calendarFollowUps';
@@ -614,7 +615,7 @@ export function Composer({
             dashed "+ Deadline". Every chip is the same picker it always was;
             only its closed face changed. */}
         {/* Deep Work: on a wide screen this row is a labelled panel on the right (composerPanel.css). */}
-        <div className="composer-chips composer-tags cx-panel" role="group" aria-label={t('composer.planning')}>
+        <div className={`composer-chips composer-tags cx-panel${phone ? '' : ' detail-side'}`} role="group" aria-label={t('composer.planning')}>
           {/* A repeat answers the same question a date does, so it stands in
               the date's own place: a task cannot be both on Tuesday and every
               Monday. */}
@@ -622,13 +623,14 @@ export function Composer({
               picker either way: Time and Repeat at its foot (#202), where the
               repeat can also be removed. Picking a plain day replaces the
               rule — a new task has no series to keep. */}
+          <PanelProp label={t('detail.startDate')}>
           <DateField
             variant="chip"
             withTime
             value={date}
             onChange={(next) => { setDate(next); setRecurrence(null); if (next) setLabels(withoutHorizons); }}
             label={t('composer.date')}
-            placeholder={horizonText ?? undefined}
+            placeholder={horizonText ?? (phone ? undefined : t('date.pick'))}
             shortcuts={taskShortcuts(t, locale, {
               day: (day) => { setDate(toApiDate(day)); setRecurrence(null); setLabels(withoutHorizons); },
               today: () => { setDate(toApiDate(new Date())); setRecurrence(null); setLabels(withoutHorizons); },
@@ -642,7 +644,9 @@ export function Composer({
             showRecurrenceClear={false}
             duration={{ minutes, onChange: setMinutes }}
           />
+          </PanelProp>
 
+          <PanelProp label={t('detail.deadline')}>
           <DateField
             variant="chip"
             icon="deadline"
@@ -650,11 +654,28 @@ export function Composer({
             value={deadline}
             onChange={setDeadline}
             label={t('detail.deadline')}
+            placeholder={phone ? undefined : t('date.pick')}
           />
+          </PanelProp>
 
           {/* Deep Work: the four levels in view, one click each, instead of a menu behind a flag. */}
-          <PriorityButtons value={priority} onChange={setPriority} />
+          {/* On a phone one chip, as the task panel has it: four pills would be most of the row. */}
+          {phone ? (
+            <Select
+              variant="chip"
+              label={t('composer.priority')}
+              ariaLabel={t('composer.priority')}
+              unset={priority === 4}
+              unsetLabel={t('composer.priority')}
+              chipIcon={<Icon name="flag" size="sm" style={{ color: `var(--p${priority})` }} />}
+              tint={`var(--p${priority})`}
+              value={String(priority)}
+              onChange={(next) => setPriority(Number(next) as DisplayPriority)}
+              options={([1, 2, 3, 4] as const).map((p) => ({ value: String(p), label: `P${p}` }))}
+            />
+          ) : <PanelProp label={t('detail.priority')}><PriorityButtons value={priority} onChange={setPriority} /></PanelProp>}
 
+          <PanelProp label={t('detail.labels')}>
           {allTags.map((label) => {
             const known = tags.find((l) => l.name === label);
             return (
@@ -751,14 +772,17 @@ export function Composer({
               ))}
             </div>
           )}
+          </PanelProp>
           {/* Deep Work: one-click times, and the subtasks' total when the task has none. */}
-          <TimeChoice variant="chip" minutes={minutes} onChange={setMinutes}
+          <PanelProp label={t('detail.estimate')}>
+          <TimeChoice variant="chip" minutes={minutes} onChange={setMinutes} emptyText={phone ? undefined : t('focus.timePick')}
             fallback={subtasksTotal([...subtasks, subtaskDraft]) || null} />
 
           {/* Deep Work: the calendars this task's block goes to. */}
-          <CalendarChip disabled={!canCalendar} />
+          </PanelProp>
+          <PanelProp label={t('focus.calendarLabel')}><CalendarChip disabled={!canCalendar} /></PanelProp>
 
-          {!phone && placement}
+          {!phone && <PanelProp label={t('detail.project')}>{placement}</PanelProp>}
         </div>
         {overLimit(minutes) && <p className="tc-nudge" role="status">
           {t('focus.timeOver')}

@@ -14,13 +14,15 @@ import './timeChoice.css';
  * chip shows, quietly, when the task has no time of its own but its subtasks
  * add up to one.
  */
-export function TimeChoice({ minutes, onChange, variant, fallback = null, disabled = false, label }: {
+export function TimeChoice({ minutes, onChange, variant, fallback = null, disabled = false, label, emptyText }: {
   minutes: number | null;
   onChange: (minutes: number | null) => void;
   variant: 'chip' | 'line';
   fallback?: number | null;
   disabled?: boolean;
   label?: string;
+  /** What the chip says with no time at all; the composer's own word by default. */
+  emptyText?: string;
 }) {
   const { t, locale } = useT();
   const [anchor, setAnchor] = useState<DOMRect | null>(null);
@@ -58,7 +60,7 @@ export function TimeChoice({ minutes, onChange, variant, fallback = null, disabl
       title={minutes === null && fallback ? t('focus.timeFromSubtasks') : undefined}
       onClick={() => setAnchor((open) => (open ? null : button.current?.getBoundingClientRect() ?? null))}>
       <Icon name="clock" size="sm" />
-      <span className="fselect-value">{shown === null ? t('composer.duration') : formatDuration(shown, locale)}</span>
+      <span className="fselect-value">{shown === null ? emptyText ?? t('composer.duration') : formatDuration(shown, locale)}</span>
       {minutes === null && fallback ? <span className="tc-sum">· {t('focus.timeSubtasksShort')}</span> : null}
     </button>
     : <button ref={button} type="button" disabled={disabled} aria-haspopup="menu" aria-expanded={Boolean(anchor)}
