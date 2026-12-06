@@ -4,7 +4,11 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 
-const BUDGET_KB = 390;
+/* Deep Work: upstream's 390 kB, plus what this fork's features add to the first
+   download (their strings in both languages, the focus store and the controls
+   wired into the task rows and the composer), about 23 kB with the Focus,
+   Progress and sidecar pages already lazy. Raise it only with a reason. */
+const BUDGET_KB = 415;
 const dir = new URL('../dist/assets/', import.meta.url);
 const entry = readdirSync(dir).find((name) => /^index-.*\.js$/.test(name));
 if (!entry) { console.error('No index-*.js in dist/assets: build first.'); process.exit(1); }

@@ -23,14 +23,15 @@ import { Overlay } from './components/overlays/Overlay';
 import { IconTooltips } from './components/IconTooltips';
 import { QUICK_ADD, QuickAdd } from './QuickAdd';
 import { WeekView } from './views/WeekView';
-import { FocusView } from './focus/views/FocusView';
-import { ProgressView } from './focus/views/ProgressView';
-import { SidecarPage } from './focus/views/Sidecar';
 import { MoreCalendars } from './focus/views/MoreCalendars';
 import { ModeSwitch } from './focus/views/ModeSwitch';
 import { SearchView } from './views/SearchView';
 import { UpcomingView } from './views/UpcomingView';
 import { SimpleListView } from './views/SimpleListView';
+/* Deep Work: its pages load when opened, like the other views, to keep the first download small. */
+const FocusView = lazy(() => import('./focus/views/FocusView').then((module) => ({ default: module.FocusView })));
+const ProgressView = lazy(() => import('./focus/views/ProgressView').then((module) => ({ default: module.ProgressView })));
+const SidecarPage = lazy(() => import('./focus/views/Sidecar').then((module) => ({ default: module.SidecarPage })));
 const WorkspaceView = lazy(() => import('./views/WorkspaceView').then((module) => ({ default: module.WorkspaceView })));
 import { ProjectView } from './views/ProjectView';
 const LabelsView = lazy(() => import('./views/LabelsView').then((module) => ({ default: module.LabelsView })));
@@ -377,7 +378,7 @@ export function App() {
 
   if (QUICK_ADD) return <QuickAdd />;
   // The focus sidecar is a page of its own, without the app around it.
-  if (route.view === 'sidecar') return <ConfirmProvider><SidecarPage /></ConfirmProvider>;
+  if (route.view === 'sidecar') return <ConfirmProvider><Suspense fallback={null}><SidecarPage /></Suspense></ConfirmProvider>;
 
   /* Until the first sync says whether this account still owes its Setup, a
      neutral screen rather than the views, which the Setup would then cover a
