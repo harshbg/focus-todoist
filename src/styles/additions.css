@@ -163,6 +163,12 @@
 @keyframes toastIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.toast{animation:none}}
 .toast button{color:var(--surface);font-weight:600;font-size:var(--fs-12);text-decoration:underline}
+/* Undo is the one thing a toast offers worth finding at a glance, so it takes
+   the accent. The plain accent is about 3.6:1 on the toast's dark ground, short
+   of what 12 px text needs, so it is lightened there (about 6.6:1) and, where
+   the toast is light (dark mode), darkened (about 6.3:1). */
+.toast button.toastundo{color:color-mix(in srgb,var(--accent) 60%,#fff);font-weight:700}
+:root[data-theme="dark"] .toast button.toastundo{color:color-mix(in srgb,var(--accent) 70%,#000)}
 /* The way out of any toast (#140): in the toast's own colours, at its right end
    on a phone, where the toast is as wide as the screen. */
 .toast .toastclose{flex:0 0 auto;width:24px;height:24px;padding:0;margin-left:auto;margin-right:-4px;
@@ -1419,6 +1425,7 @@
    heading and a count, and the way out on a bar of its own. Spacing and
    type make the hierarchy; there is no card inside the card. */
 .sheet .composerbox{padding:0;gap:0}
+.composerbox .composer-fields{min-width:0;margin:0;padding:0;border:0}
 /* Margin, not padding: the mirror behind the name covers its box exactly,
    and padding would put the marks above the words. */
 :is(.composerbox, .composer-fields) > .namefield{margin:var(--s4) var(--s5) 0}
@@ -1750,7 +1757,7 @@ html.desktop-app .macapp,html.desktop-app .macapp-line{display:none}
 @media(pointer:coarse){.task-date-shortcuts button,.task-priority-shortcuts button{height:44px}}
 
 .task-date-shortcuts button{position:relative}
-.task-date-shortcuts button[data-tooltip]:is(:hover,:focus-visible)::after{content:attr(data-tooltip);position:absolute;bottom:calc(100% + 7px);left:50%;transform:translateX(-50%);background:#202020;color:white;border-radius:5px;padding:5px 8px;white-space:nowrap;font-size:11px;pointer-events:none;z-index:5}
+.task-date-shortcuts button[data-tooltip]:is(:hover,:focus-visible)::after{content:attr(data-tooltip);position:absolute;bottom:calc(100% + 7px);left:50%;transform:translateX(-50%);background:var(--text);color:var(--surface);border-radius:5px;padding:5px 8px;white-space:nowrap;font-size:11px;pointer-events:none;z-index:5}
 .task-priority-shortcuts{margin-bottom:6px}
 .task-date-shortcuts{border-bottom:0}
 
@@ -1759,6 +1766,7 @@ html.desktop-app .macapp,html.desktop-app .macapp-line{display:none}
    that has something under its title gets room to breathe. */
 .detail-section .subtaskrow{align-items:start;padding-block:3px}
 .detail-section .subtaskrow>.check{margin-top:5px}
+.detail-section .subtaskrow:has(.subtaskedit)>.check{margin-top:12px}
 .detail-section .subtaskrow>.subtaskactions{margin-top:1px}
 .detail-section .subtaskrow>.subtaskedit,.detail-section .subtaskrow>.namefield{align-self:center}
 .subtaskbody{display:grid;min-width:0;justify-items:start}
@@ -1806,3 +1814,64 @@ html.desktop-app .macapp,html.desktop-app .macapp-line{display:none}
 /* A standing title occupies the checkbox track in the task view too. */
 .detail-headline[data-uncompletable] > .detail-content,
 .detail-section .subtaskrow[data-uncompletable] > :is(.subtaskbody, .namefield) { grid-column: span 2; }
+
+/* Actions in the time panel remain available to keyboard and touch users. */
+.timerow{grid-template-columns:18px minmax(0,1fr) auto auto}
+.time-suggestion{border:0;border-radius:999px;padding:3px 9px;background:var(--btn-soft);color:var(--text);cursor:pointer}
+.time-focus{display:grid;place-items:center;width:28px;height:28px;border:0;border-radius:50%;background:transparent;color:var(--muted);opacity:0;cursor:pointer}
+.time-focus .ic{width:16px;height:16px}
+.timerow:hover .time-focus,.timerow:focus-within .time-focus{opacity:1}
+.time-focus:hover{background:var(--hover);color:var(--text)}
+.time-focus:focus-visible,.time-suggestion:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (hover:none){.time-focus{opacity:1;min-width:44px;min-height:44px}}
+
+/* Display changes and settings use the existing accent and secondary text. */
+.display-changed{display:inline-block;flex:none;width:7px;height:7px;margin-left:3px;border-radius:var(--r-full);background:var(--accent);vertical-align:middle}
+.setbody .accentcard{min-width:0}
+.setbody .accentcard .accentlabel{min-width:0;white-space:normal;overflow-wrap:anywhere}
+.setbody .accentcard.selected{border:0;box-shadow:none;background:var(--accent)}
+.setbody .accentcard.selected .accentlabel{color:var(--on-accent,#fff)}
+.setbody .accentcard.selected .accentlabel::before{background:var(--on-accent,#fff);box-shadow:none}
+.setbody .setsubhead,.setbody .setsection h2{color:var(--muted)}
+/* Keep the content’s native scrolling; the thin fixed-height indicator is for mouse use. */
+@media (hover:hover) and (pointer:fine){
+  .sidebar .side-scroll{scrollbar-width:none}
+  .sidebar .side-scroll::-webkit-scrollbar{display:none}
+  .side-scroll-track{position:absolute;z-index:4;right:2px;width:12px;overflow:hidden;pointer-events:none}
+  .side-scroll-thumb-position{position:absolute;inset:0 0 auto;display:flex;justify-content:center;align-items:center;pointer-events:auto;cursor:grab}
+  .side-scroll-thumb{height:100%;width:4px;border-radius:var(--r-full);background:var(--muted);opacity:0;pointer-events:none;transform-origin:center;transition:opacity .2s ease,width .16s ease,transform .16s ease}
+  .sidebar:hover .side-scroll-thumb,.sidebar:focus-within .side-scroll-thumb,.sidebar:has(.side-scroll.is-scrolling) .side-scroll-thumb{opacity:.42}
+  .side-scroll-thumb-position:hover .side-scroll-thumb,.side-scroll-thumb-position[data-dragging] .side-scroll-thumb{width:6px;opacity:.65;transform:scaleY(1.009259)}
+  .edge-top .side-scroll-thumb{transform-origin:top}.edge-bottom .side-scroll-thumb{transform-origin:bottom}
+}
+@media (hover:none), (pointer:coarse){.side-scroll-track{display:none}}
+.dfields .panelrow > span > .display-changed{margin-left:-7px}
+
+@media (prefers-reduced-motion:reduce){.side-scroll-thumb{transition:none}}
+
+/* The date choices and the month share one picker. */
+.datepicker-month{border-top:1px solid var(--border);margin-top:4px;padding-top:6px}
+.datepicker .dateday{height:28px;width:28px;justify-self:center;border-radius:var(--r-full);color:var(--text)}
+.datepicker .dateday.outside{color:color-mix(in srgb,var(--text) 38%,var(--surface))}
+.datepicker .dateday.chosen{color:var(--on-accent,#fff)}
+.datepicker .dateday.today:not(.chosen){box-shadow:none;color:var(--accent-dark)}
+@media (max-height:700px) and (min-width:700px){
+  .popover:has(>.datepicker),.bulkpop:has(.datepicker){width:min(540px,calc(100vw - 16px));max-width:calc(100vw - 16px)}
+  .datepicker-body{display:grid;grid-template-columns:1fr 228px;gap:12px;align-items:start}
+  .datepicker-month{border-top:0;border-left:1px solid var(--border);margin-top:0;padding:0 0 0 12px}
+}
+.rowsheet .rowmenu.asSheet.schedulemenu{left:0;right:0;max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px)}
+.rowsheet .rowmenu.asSheet .dateday{height:40px;width:40px}
+.datepanel:has(.datepicker){max-height:calc(100dvh - 16px);overflow-y:auto}
+.bulkpop:has(.datepicker){max-height:calc(100dvh - 100px);overflow-y:auto}
+@media (max-height:700px) and (min-width:700px){
+  .datepanel:has(.datepicker){width:min(540px,calc(100vw - 16px)) !important}
+}
+@media (max-width:350px) and (pointer:coarse){
+  .task-date-shortcuts{flex-wrap:wrap}
+  .task-date-shortcuts button{flex:1 0 44px}
+}
+.summary-time.has-ring{display:inline-flex;align-items:center;gap:5px}
+.loadring{width:14px;height:14px;flex:none;vertical-align:middle}
+.loadring circle{stroke-width:2.6px}
+.loadring .ring-track{stroke:color-mix(in srgb,currentColor 22%,transparent)}

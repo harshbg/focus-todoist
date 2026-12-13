@@ -29,9 +29,9 @@ import { ModeSettings } from '@/focus/views/ModeSettings';
 import { intlDate } from '@/lib/intl';
 
 /** Where the things this app only reads are changed. */
-const TODOIST_ACCOUNT_URL = 'https://app.todoist.com/app/settings/account';
+const TODOIST_ACCOUNT_URL = 'https://app.todoist.com/app/settings/account?utm_source=todoist_enhanced&utm_medium=referral&utm_campaign=product&utm_content=settings-account';
 
-const SECTIONS = ['account', 'general', 'appearance', 'sidebar', 'lists', 'features', 'conflicts', 'modes', 'about', 'privacy'] as const;
+const SECTIONS = ['account', 'general', 'appearance', 'sidebar', 'lists', 'features', 'conflicts', 'modes', 'recaps', 'about', 'privacy'] as const;
 
 /** A date with two digits in the day and a month that is short in both
  *  languages, so every option in the list is the same length. */
@@ -41,7 +41,7 @@ type Section = (typeof SECTIONS)[number];
 /** The glyph beside each entry of the menu. */
 const SECTION_ICON: Record<Section, IconName> = {
   account: 'user', general: 'settings', appearance: 'palette', sidebar: 'sidebar',
-  lists: 'list', features: 'sparkles', conflicts: 'warning', modes: 'sliders', about: 'info', privacy: 'eye',
+  lists: 'list', features: 'sparkles', conflicts: 'warning', modes: 'sliders', recaps: 'sparkles', about: 'info', privacy: 'eye',
 };
 
 /**
@@ -73,6 +73,7 @@ export function SettingsView() {
 
   /* A day that does not read as a duration is refused out loud, and keeps the
      value it had, rather than quietly snapping back. */
+  const [quickError, setQuickError] = useState(false);
   const [capacityError, setCapacityError] = useState<'day' | 'week' | null>(null);
   const setDayCapacity = (index: number, raw: string): boolean => {
     const minutes = parseDurationInput(raw);
@@ -278,6 +279,7 @@ export function SettingsView() {
             <WorkspacePreview stage="appearance" />
             <Row title={t('settings.accent')} hint={t('settings.accentHint')} wide>
               <AccentChoice
+                shortCustomLabel
                 value={prefs.accent}
                 custom={prefs.accentCustom}
                 onChange={(value) => setPrefs({ accent: value })}
@@ -341,6 +343,15 @@ export function SettingsView() {
                 label={t('settings.showQuick')}
               />
             </Row>
+            <Row title={t('settings.quickThreshold')} hint={t('settings.quickThresholdHint')}>
+              <input className="estinput" type="text" inputMode="numeric" key={prefs.quickThreshold} defaultValue={String(prefs.quickThreshold)} aria-label={t('settings.quickThreshold')} aria-invalid={quickError} aria-describedby={quickError ? 'quick-threshold-error' : undefined} onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur(); }} onBlur={(event) => {
+                const raw = event.target.value.trim();
+                const value = Number(raw);
+                if (!/^\d+$/.test(raw) || !Number.isInteger(value) || value < 1 || value > 1440) { setQuickError(true); event.target.value = String(prefs.quickThreshold); return; }
+                setQuickError(false); setPrefs({ quickThreshold: value });
+              }} />
+            </Row>
+            {quickError && <p id="quick-threshold-error" role="alert">{t('settings.quickThresholdInvalid')}</p>}
             <GroupPreview kind="quick" />
             {/* The tag is a name on the user's own board, not a setting this
                 app invented, so it is typed rather than chosen from a list:
@@ -539,6 +550,12 @@ export function SettingsView() {
               it is not one of theirs. The sign-in screen carries that line
               for anyone who has not connected yet; this carries it for
               everyone who has. */}
+          <section className="setsection" id="recaps">
+            <h2>{t('settings.recaps')}</h2>
+            <Row title={locale === 'fr' ? 'Récap annuel' : 'Yearly recap'} hint={locale === 'fr' ? 'Recevoir une annonce en décembre pour découvrir votre année.' : 'Receive an announcement in December to revisit your year.'}>
+              <Switch checked={prefs.yearlyRecap} onChange={() => setPrefs({ yearlyRecap: !prefs.yearlyRecap })} label={locale === 'fr' ? 'Récap annuel' : 'Yearly recap'} />
+            </Row>
+          </section>
           <section className="setsection" id="about">
             <h2>{t('settings.about')}</h2>
             <div className="setrow">

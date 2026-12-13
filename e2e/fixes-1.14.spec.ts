@@ -114,11 +114,7 @@ test('after a priority change, T and V still reach the selection, and the panels
   await expect(date.getByRole('textbox')).toBeFocused();
   await page.keyboard.press('ArrowDown');
   await expect(date.locator('.datepicker-options .opt').first()).toBeFocused();
-  const pick = date.getByRole('button', { name: 'Pick a date' });
-  for (let at = 0; at < 12 && !(await pick.evaluate((el) => el === document.activeElement)); at += 1) {
-    await page.keyboard.press('ArrowDown');
-  }
-  await page.keyboard.press('Enter');
+  for (let i = 0; i < 12 && !(await date.locator('.dateday:focus').count()); i += 1) await page.keyboard.press('ArrowDown');
   await expect(date.locator('.dateday:focus')).toBeVisible();
   // One Escape closes the whole panel, field and all, not just the field.
   await page.keyboard.press('Escape');
@@ -240,8 +236,10 @@ test('in This week, ⌘↓ passes over the timed tasks into Anytime, and ⌘↑ 
 
 test('Things keys: ⌥↑↓ jump to the ends, ⌥⇧↓ selects to the end, ⌥⌘↓ sends a task to the bottom', async ({ demo: page }) => {
   await page.goto('/#/project/site');
+  // The previous view can remain visible while the project loads lazily.
+  await expect(page.locator('.screen.active')).toHaveAttribute('data-route', 'project:site');
   await expect(page.locator('.screen.active [data-task-id]').first()).toBeVisible();
-  const all = await page.locator('.screen.active [data-task-id]').evaluateAll(
+  const all = await page.locator('.screen.active [data-task-id]:visible').evaluateAll(
     (rows) => rows.map((r) => (r as HTMLElement).dataset.taskId ?? ''),
   );
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());

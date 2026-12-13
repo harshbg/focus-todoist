@@ -45,8 +45,10 @@ const SECURITY_HEADERS = {
  * instead. Left unset, the file is exactly the official site's, as before.
  */
 const OFFICIAL_URL = 'https://todo.harshgupta.com/';
+const STAGING_URL = 'https://staging-todoist-enhanced.jlsbt.workers.dev/';
 const PUBLIC_URL = (() => {
-  const url = (process.env.PUBLIC_URL ?? '').trim() || OFFICIAL_URL;
+  const staging = process.env.WORKERS_CI === '1' && process.env.WORKERS_CI_BRANCH === 'staging';
+  const url = (process.env.PUBLIC_URL ?? '').trim() || (staging ? STAGING_URL : OFFICIAL_URL);
   return url.endsWith('/') ? url : `${url}/`;
 })();
 /** The dev server Todoist also accepts, so signing in works in development. */
@@ -170,7 +172,7 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         // The share card is fetched by link scrapers, never by the app. There
         // is no reason to spend a fifth of the offline cache on it.
-        globIgnores: ['og-image.png'],
+        globIgnores: ['**/og-image*.png'],
         // The new worker waits for the page's go-ahead (SKIP_WAITING from
         // registerSW), then claims every tab, so no tab runs on two builds.
         clientsClaim: true,

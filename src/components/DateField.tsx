@@ -1,3 +1,4 @@
+import { repeatDescription } from '@/domain/repeatDescription';
 import { useDismissiblePopover } from '@/hooks/useDismissiblePopover';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -37,6 +38,8 @@ interface DateFieldProps {
   shortcuts?: DateShortcut[];
   /** This date is a Todoist Pro/Business deadline. */
   premiumDeadline?: boolean;
+  /** Placement of the upgrade link for aggregate campaign reporting. */
+  upgradeSource?: string;
   /** A field, or a chip in the composer's planning line (#113). */
   variant?: 'field' | 'chip';
   /** The glyph beside the value: a calendar, or the deadline's flag. */
@@ -72,7 +75,7 @@ interface DateFieldProps {
  */
 export function DateField({
   value, onChange, label, placeholder, min, max, clearable = true, shortcuts,
-  variant = 'field', icon = 'calendar', withTime = false, premiumDeadline = false,
+  variant = 'field', icon = 'calendar', withTime = false, premiumDeadline = false, upgradeSource = 'deadline-picker',
   recurrence = null, onRecurrence, onClearRecurrence, showRecurrenceClear = true, duration, skip,
 }: DateFieldProps) {
   const chip = variant === 'chip';
@@ -189,7 +192,7 @@ export function DateField({
         visibility: position ? undefined : 'hidden',
       }}
     >
-      {locked ? <div className="deadline-pro-notice"><p>{t('deadline.proRequired')} <a href="https://www.todoist.com/pricing" target="_blank" rel="noopener noreferrer">{t('deadline.learnMore')}</a></p></div> : <DatePicker
+      {locked ? <div className="deadline-pro-notice"><p>{t('deadline.proRequired')} <a href={`https://www.todoist.com/pricing?utm_source=todoist_enhanced&utm_medium=referral&utm_campaign=product&utm_content=${encodeURIComponent(upgradeSource)}`} target="_blank" rel="noopener noreferrer">{t('deadline.learnMore')}</a></p></div> : <DatePicker
         value={value}
         label={label}
         min={min}
@@ -229,7 +232,7 @@ export function DateField({
                 className="opt"
                 onClick={() => { onChange(''); close(true); }}
               >
-                <span><Icon name="close" size="sm" /> {t('date.clear')}</span>
+                <span><Icon name="close" size="sm" /> {t(premiumDeadline ? 'date.clearDeadline' : 'date.clear')}</span>
               </button>
             )}
           </>
@@ -256,8 +259,10 @@ export function DateField({
         className={`fselect-face${chip ? ' chipface' : ''}${chip && tone ? ` tinted tone-${tone}` : ''}${chip && ruleFace ? ' crepeat' : ''}${chip && !value && !ruleFace ? ' unset' : ''}${open ? ' open' : ''}${value || ruleFace ? '' : ' empty'}`}
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label={ruleFace ? `${label}: ${ruleFace.string}` : label}
+        aria-label={ruleFace ? `${label}: ${repeatDescription(ruleFace.string, locale)}` : label}
         title={ruleFace?.string}
+        data-tip-label={ruleFace ? repeatDescription(ruleFace.string, locale) : undefined}
+        data-tip-above={ruleFace ? 'true' : undefined}
         onClick={() => setOpen((v) => !v)}
       >
         <Icon name={ruleFace ? 'repeat' : icon} size="sm" />

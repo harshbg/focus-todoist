@@ -203,8 +203,8 @@ function ProjectBody({
   const split = useMemo(
     () => current.mode === 'table' || (current.mode === 'board' && current.group !== 'none')
       ? { quick: [], rest: scoped }
-      : pullQuick(scoped, prefs.showQuickGroup, current.sort, childrenOf, 'project', snapshot),
-    [scoped, current.mode, current.group, current.sort, prefs.showQuickGroup, childrenOf, snapshot],
+      : pullQuick(scoped, prefs.showQuickGroup, current.sort, childrenOf, 'project', snapshot, new Date(), prefs.quickThreshold),
+    [scoped, current.mode, current.group, current.sort, prefs.showQuickGroup, prefs.quickThreshold, childrenOf, snapshot],
   );
   const pool = split.rest;
 
@@ -290,6 +290,7 @@ function ProjectBody({
             group.id === 'none' ? { projectId } : { projectId, sectionId: group.id },
           ),
           onRename: group.id === 'none' ? undefined : (name: string) => void updateSectionFields(group.id, { name }),
+          onDelete: group.id === 'none' ? undefined : () => void deleteSection(group),
         })),
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps -- updateSectionFields comes from the store and is stable.
@@ -320,6 +321,7 @@ function ProjectBody({
   return (
     <div className={pageClass(current)}>
       <PageHeader
+        recap={Boolean(project.inbox_project)}
         title={
           <span className="ptitle-row">
             {/* The project's mark, in front of its name: pressing it opens the
@@ -463,6 +465,7 @@ function ProjectBody({
               dropTarget: { kind: 'section', sectionId: null, projectId }, reorderable: 'project', onAddTask: () => onAddTaskTo({ projectId }) },
             ...sectionGroups.map((group) => ({ title: group.title, items: group.items, childrenOf, onOpen,
               sectionId: group.id, projectId, reorderable: 'project' as const,
+              onRename: (name: string) => void updateSectionFields(group.id, { name }), onDelete: () => void deleteSection(group),
               dropTarget: { kind: 'section' as const, sectionId: group.id, projectId },
               onAddTask: () => onAddTaskTo({ projectId, sectionId: group.id }) })),
           ]} />

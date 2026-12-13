@@ -53,19 +53,25 @@ export interface CompletedOptions {
    * project figure does not.
    */
   recurring?: boolean;
+  /**
+   * Every completion, for the yearly recap: fail instead of silently omitting
+   * recurring completions, and also count the occurrences of a task that is no
+   * longer recurring and the completions of a deleted task.
+   */
+  requireRecurring?: boolean;
+  /**
+   * Called as each part of the read is finished: `done` of `total` steps,
+   * where a step is one window of the period on one endpoint. The total is
+   * known before the first request, so the share is real and never
+   * estimated; it only moves forward.
+   */
+  onProgress?: (done: number, total: number) => void;
 }
 
-/** An entry of the older `/tasks/completed`, which does list each occurrence. */
-interface CompletionEntry {
-  id: string;
-  task_id: string;
-  user_id: string;
-  project_id: string;
-  section_id: string | null;
-  content: string;
-  completed_at: string;
-  note_count?: number;
-  item_object?: (Partial<CompletedItem> & { due?: { is_recurring?: boolean } | null; parent_id?: string | null }) | null;
+/** How many steps `onProgress` counts for a period, known before anything is asked. */
+export function readSteps(since: Date, until: Date, options: Pick<CompletedOptions, 'recurring'> = {}): number {
+  const windows = differenceInCalendarDays(until, since) <= WINDOW_DAYS ? 1 : windowsOf(since, until, WINDOW_DAYS).length;
+  return windows * (options.recurring ? 2 : 1);
 }
 
 async function fetchWindow(
@@ -73,10 +79,11 @@ async function fetchWindow(
   until: Date,
   signal?: AbortSignal,
   scope: CompletedScope = {},
+  maxPages = 1000,
 ): Promise<CompletedItem[]> {
   const out: CompletedItem[] = [];
   let cursor: string | undefined;
-  const guard = new CursorGuard();
+  const guard = new CursorGuard(maxPages - 1);
 
   do {
     const page = await request<CompletedResponse>('/tasks/completed/by_completion_date', {
@@ -105,63 +112,6 @@ async function fetchWindow(
 }
 
 /**
- * The completions of recurring tasks in one window (#331).
- *
- * `/tasks/completed/by_completion_date` has none of them, and the activity log
- * lists a reopened task twice; `/tasks/completed` lists each occurrence once
- * and a task completed, reopened and completed again once, as Todoist counts
- * them (measured on a test account). It has no cursor: it pages by offset, and
- * a page can hold fewer entries than asked while more follow, so the walk ends
- * on an empty page. `annotate_items` brings the task's priority, labels and
- * duration, which the history is read with.
- */
-async function fetchRecurringWindow(
-  since: Date,
-  until: Date,
-  signal?: AbortSignal,
-  scope: CompletedScope = {},
-): Promise<CompletedItem[]> {
-  const out: CompletedItem[] = [];
-  for (let offset = 0; ; offset += PAGE_LIMIT) {
-    if (offset >= PAGE_LIMIT * 1000) throw new Error('Pagination limit exceeded');
-    const page = await request<{ items?: CompletionEntry[] }>('/tasks/completed', {
-      query: {
-        since: since.toISOString(),
-        until: until.toISOString(),
-        limit: PAGE_LIMIT,
-        offset,
-        annotate_items: 'true',
-        ...scope,
-      },
-      signal,
-    });
-    const entries = page.items ?? [];
-    if (entries.length === 0) return out;
-    for (const entry of entries) {
-      const task = entry.item_object;
-      if (!task?.due?.is_recurring) continue;
-      out.push({
-        id: entry.task_id,
-        task_id: entry.task_id,
-        user_id: entry.user_id,
-        project_id: entry.project_id,
-        section_id: entry.section_id,
-        content: entry.content,
-        completed_at: entry.completed_at,
-        note_count: entry.note_count,
-        labels: task.labels,
-        duration: task.duration,
-        priority: task.priority,
-        responsible_uid: task.responsible_uid,
-      });
-    }
-  }
-}
-
-/** The same completion to the second, whichever endpoint reported it. */
-const completionKey = (item: CompletedItem) => `${item.task_id ?? item.id}:${item.completed_at.slice(0, 19)}`;
-
-/**
  * Cuts a period into consecutive windows of at most `days`.
  *
  * Contiguous on instants: each window ends where the next begins, so no
@@ -179,11 +129,14 @@ export function windowsOf(since: Date, until: Date, days: number): Array<{ since
   return windows;
 }
 
+/** The same completion to the second, whichever endpoint reported it. */
+const instant = (at: string) => { const t = Date.parse(at); return Number.isFinite(t) ? Math.floor(t / 1000) : at; };
+
 /** The same completion once, however many windows reached it. */
 function unique(items: CompletedItem[]): CompletedItem[] {
   const seen = new Set<string>();
   return items.filter((item) => {
-    const key = `${item.id}:${item.completed_at}`;
+    const key = `${item.id}:${instant(item.completed_at)}`;
     if (seen.has(key)) return false;
     seen.add(key);
     return true;
@@ -204,27 +157,34 @@ async function fetchRange(
   signal?: AbortSignal,
   scope: CompletedScope = {},
   options: CompletedOptions = {},
+  /** Told once per step finished; only the whole window reports, never a narrower retry inside it. */
+  step?: () => void,
 ): Promise<CompletedItem[]> {
+  let main: CompletedItem[];
+  const inner = step ? { ...options, onProgress: undefined } : options;
   try {
-    const main = await fetchWindow(since, until, signal, scope);
-    if (!options.recurring) return main;
-    /* An older endpoint: if Todoist retires it, the history is what it was
-       before this, not an error page. */
-    const extra = await fetchRecurringWindow(since, until, signal, scope).catch((error: unknown) => {
-      if (signal?.aborted) throw error;
-      return [] as CompletedItem[];
-    });
-    const known = new Set(main.map(completionKey));
-    return [...main, ...extra.filter((item) => !known.has(completionKey(item)))];
+    main = (await fetchWindow(since, until, signal, scope, options.requireRecurring ? 50 : 1000)).map((item) => ({ ...item, is_recurring: false }));
   } catch (error) {
     const narrower = Math.floor(days / 2);
     if (!(error instanceof ApiError) || error.status !== 400 || narrower < MIN_WINDOW_DAYS) throw error;
     const results: CompletedItem[] = [];
     for (const window of windowsOf(since, until, narrower)) {
-      results.push(...await fetchRange(window.since, window.until, narrower, signal, scope, options));
+      results.push(...await fetchRange(window.since, window.until, narrower, signal, scope, inner));
     }
+    for (let i = 0; i < (options.recurring ? 2 : 1); i += 1) step?.();
     return unique(results);
   }
+  step?.();
+  if (!options.recurring) return unique(main);
+  /* The older endpoint's reading is in its own chunk: most pages never need
+     it, and every visitor would otherwise download it first (#370). */
+  const reading = await import('./completedRecurring').catch((error: unknown) => {
+    // A page that can do without them keeps its plain completions, as when the endpoint fails.
+    if (options.requireRecurring) throw error;
+    return null;
+  });
+  if (!reading) { step?.(); return unique(main); }
+  return reading.withRecurring(main, since, until, signal, scope, options, step);
 }
 
 export async function fetchCompleted(
@@ -239,7 +199,7 @@ export async function fetchCompleted(
      to this caller's range so a later query cannot include earlier completions. */
   const end = until.getTime();
   const nearNow = Math.abs(Date.now() - end) < 10_000;
-  const query = JSON.stringify([since.getTime(), nearNow ? `now:${Math.floor(end / 10_000)}` : end, scope.project_id ?? null, Boolean(options.recurring)]);
+  const query = JSON.stringify([since.getTime(), nearNow ? `now:${Math.floor(end / 10_000)}` : end, scope.project_id ?? null, Boolean(options.recurring), Boolean(options.requireRecurring)]);
   const items = await sharedRead(accountOnDevice(), query, signal, (sharedSignal) => fetchCompletedUnshared(since, until, sharedSignal, scope, options));
   return items.filter((item) => {
     const completed = Date.parse(item.completed_at);
@@ -251,7 +211,11 @@ async function fetchCompletedUnshared(
   since: Date, until: Date, signal: AbortSignal, scope: CompletedScope, options: CompletedOptions,
 ): Promise<CompletedItem[]> {
   const span = differenceInCalendarDays(until, since);
-  if (span <= WINDOW_DAYS) return fetchRange(since, until, WINDOW_DAYS, signal, scope, options);
+  const total = readSteps(since, until, options);
+  let done = 0;
+  const step = options.onProgress ? () => { done = Math.min(total, done + 1); options.onProgress!(done, total); } : undefined;
+  const finish = async (items: CompletedItem[]) => options.requireRecurring ? (await import('./completedRecurring')).withoutReopened(items) : items;
+  if (span <= WINDOW_DAYS) return finish(await fetchRange(since, until, WINDOW_DAYS, signal, scope, options, step));
 
   // Work out every window first, then fetch them a few at a time.
   const windows = windowsOf(since, until, WINDOW_DAYS);
@@ -260,11 +224,11 @@ async function fetchCompletedUnshared(
   for (let at = 0; at < windows.length; at += CONCURRENT_WINDOWS) {
     const batch = windows.slice(at, at + CONCURRENT_WINDOWS);
     const pages = await Promise.all(
-      batch.map((window) => fetchRange(window.since, window.until, WINDOW_DAYS, signal, scope, options)),
+      batch.map((window) => fetchRange(window.since, window.until, WINDOW_DAYS, signal, scope, options, step)),
     );
     for (const page of pages) results.push(...page);
   }
 
   // Windows meet at a boundary instant, so what is completed on one is in two.
-  return unique(results);
+  return finish(unique(results));
 }

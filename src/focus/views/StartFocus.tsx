@@ -16,7 +16,12 @@ import { useFocusPreferences, useFocusStore } from '../store';
  * and the sidecar opens on it. The task's own duration or estimate is offered
  * first when it has one. Used in the task panel and among a row's buttons.
  */
-export function StartFocus({ task, variant }: { task: Item; variant: 'panel' | 'row' }) {
+export function StartFocus({ task, variant, showIcon = true }: {
+  task: Item;
+  variant: 'panel' | 'row';
+  /** In a row, the icon waits until the row is pointed at or focused, as the row's other buttons do (#365). */
+  showIcon?: boolean;
+}) {
   const { t, locale } = useT();
   const prefs = useFocusPreferences();
   const mode = useMode();
@@ -75,7 +80,7 @@ export function StartFocus({ task, variant }: { task: Item; variant: 'panel' | '
         setAnchor((open) => (open ? null : button.current?.getBoundingClientRect() ?? null));
       }}
     >
-      <HugeiconsIcon icon={PlayIcon} size={variant === 'row' ? 15 : 16} strokeWidth={1.7} className="ic" />
+      {showIcon && <HugeiconsIcon icon={PlayIcon} size={variant === 'row' ? 15 : 16} strokeWidth={1.7} className="ic" />}
       {variant === 'panel' && <span>{t('focus.startFocusOn')}</span>}
     </button>
     {anchor && createPortal(

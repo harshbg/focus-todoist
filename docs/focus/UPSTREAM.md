@@ -49,6 +49,11 @@ Read `AGENTS.md` first.
    - **Otherwise prefer upstream**, then re-apply the fork's small edit on top
      of it. When a file was only touched here to remove the hire note, take
      upstream's file and remove it again.
+   - `scripts/check-bundle.mjs`: keep the fork's budget, recomputed as
+     upstream's budget plus what the fork adds (build upstream's own `main` in a
+     worktree to measure it). The coffee link, the Mac app card and the survey
+     stay out of Settings, the sidebar and What's new; the yearly recap stays,
+     without upstream's author tag in its share text.
    - `package.json`: keep both sides' dependencies. Take upstream's
      `package-lock.json`, then run `npm install` to add ours back.
    - `AGENTS.md`: keep ours, with upstream's guardrail under "Upstream guardrail".

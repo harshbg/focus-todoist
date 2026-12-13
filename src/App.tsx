@@ -2,7 +2,7 @@ import { useDataSnapshot } from '@/hooks/useDataSnapshot';
 import { openItems } from './store/selectors';
 import { useLabelRenames } from './hooks/useLabelRenames';
 import { EstimateConversion } from '@/components/overlays/EstimateConversion';
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from './components/Icon';
 import { Sidebar } from './components/Sidebar';
 import { BulkBar } from './components/BulkBar';
@@ -10,9 +10,9 @@ import { DragProvider } from './components/dnd/DragProvider';
 import { Composer } from './components/overlays/Composer';
 import { TaskDetail } from './components/overlays/TaskDetail';
 import { useTodoistLinks } from './hooks/useTodoistLinks';
-import { Issues } from './components/overlays/Issues';
-import { Search } from './components/overlays/Search';
-import { Shortcuts } from './components/overlays/Shortcuts';
+const Issues = lazy(() => import('./components/overlays/Issues').then((module) => ({ default: module.Issues })));
+const Search = lazy(() => import('./components/overlays/Search').then((module) => ({ default: module.Search })));
+const Shortcuts = lazy(() => import('./components/overlays/Shortcuts').then((module) => ({ default: module.Shortcuts })));
 import { InsightsPanel } from './components/overlays/InsightsPanel';
 import { unreadCount } from './domain/notifications';
 import { ShareSheet } from './components/overlays/ShareSheet';
@@ -25,15 +25,15 @@ import { QUICK_ADD, QuickAdd } from './QuickAdd';
 import { WeekView } from './views/WeekView';
 import { MoreCalendars } from './focus/views/MoreCalendars';
 import { ModeSwitch } from './focus/views/ModeSwitch';
-import { SearchView } from './views/SearchView';
-import { UpcomingView } from './views/UpcomingView';
-import { SimpleListView } from './views/SimpleListView';
+const SearchView = lazy(() => import('./views/SearchView').then((module) => ({ default: module.SearchView })));
+const UpcomingView = lazy(() => import('./views/UpcomingView').then((module) => ({ default: module.UpcomingView })));
+const SimpleListView = lazy(() => import('./views/SimpleListView').then((module) => ({ default: module.SimpleListView })));
 /* Deep Work: its pages load when opened, like the other views, to keep the first download small. */
 const FocusView = lazy(() => import('./focus/views/FocusView').then((module) => ({ default: module.FocusView })));
 const ProgressView = lazy(() => import('./focus/views/ProgressView').then((module) => ({ default: module.ProgressView })));
 const SidecarPage = lazy(() => import('./focus/views/Sidecar').then((module) => ({ default: module.SidecarPage })));
 const WorkspaceView = lazy(() => import('./views/WorkspaceView').then((module) => ({ default: module.WorkspaceView })));
-import { ProjectView } from './views/ProjectView';
+const ProjectView = lazy(() => import('./views/ProjectView').then((module) => ({ default: module.ProjectView })));
 const LabelsView = lazy(() => import('./views/LabelsView').then((module) => ({ default: module.LabelsView })));
 const FiltersView = lazy(() => import('./views/FiltersView').then((module) => ({ default: module.FiltersView })));
 const InsightsView = lazy(() => import('./views/InsightsView').then((module) => ({ default: module.InsightsView })));
@@ -60,7 +60,7 @@ import { useT } from './hooks/useT';
 import { useSelectionBlocks } from './hooks/useSelectionBlocks';
 import { useKeyboard } from './hooks/useKeyboard';
 import { useData } from './hooks/useData';
-import { navigate, useRoute, type Route } from './hooks/useRoute';
+import { navigate, routeKey, useRoute, type Route } from './hooks/useRoute';
 import { labelRoots, rootItems } from './store/selectors';
 import { detectConflicts } from './domain/conflicts';
 import { placementForPage } from './domain/dnd';
@@ -73,6 +73,8 @@ import { useUpdateReady } from './lib/appUpdate';
 import { usePhone } from './hooks/usePhone';
 import { UpdateCard } from './components/UpdateCard';
 import { MacUpdateCard } from './components/MacUpdateCard';
+import { YearlyRecapEntry } from './components/YearlyRecapEntry';
+import { setRecapAnnounce } from './components/yearlyRecapState';
 
 export function App() {
   useLabelRenames();
@@ -114,6 +116,8 @@ export function App() {
   const seenVersion = useStore((s) => s.prefs.seenVersion);
   const setPrefs = useStore((s) => s.setPrefs);
   const [whatsNew, setWhatsNew] = useState<WhatsNewScope | null>(null);
+  const announcedWhatsNew = useRef(false);
+  if (whatsNew !== null) announcedWhatsNew.current = true;
   /** The account's own settings have been read at least once since loading. */
   const storage = useStore((s) => s.prefs.estimateStorage);
   const onboarded = useStore((s) => s.prefs.onboarded);
@@ -140,8 +144,10 @@ export function App() {
   }, [insightsOpen]);
   const openSidePanel = useStore((s) => s.openSidePanel);
   const closeSidePanel = useStore((s) => s.closeSidePanel);
-  const setInsightsOpen = (open: boolean) =>
-    (open ? openSidePanel('insights') : closeSidePanel('insights'));
+  /* Stable, or every render of App (a dialog opening, a page changing) hands
+     the page new props and redraws every row of it (#367). */
+  const setInsightsOpen = useCallback((open: boolean) =>
+    (open ? openSidePanel('insights') : closeSidePanel('insights')), [openSidePanel, closeSidePanel]);
   /* Not a boolean: what the sheet was opened to do — create one here, or edit
      that one — is carried by the open state itself. */
   const [projectSheet, setProjectSheet] = useState<ProjectSheetTarget>(null);
@@ -395,6 +401,7 @@ export function App() {
     );
   }
 
+  const recapAnnounce = ready && connected && !demo && settled && setupDone && Boolean(seenVersion && compareVersions(seenVersion, VERSION) >= 0) && !announcedWhatsNew.current && !tourOpen && !walkthroughOpen && !whatsNew && !storageOpen && pomodoroAsked && !askPomodoro;
   return (
     <>
       <IconTooltips />
@@ -404,6 +411,7 @@ export function App() {
         <DragProvider>
           <AppShell
             route={route}
+            recapAnnounce={recapAnnounce}
             openTaskId={openTaskId}
             setOpenTaskId={setOpenTaskId}
             composerOpen={composerOpen}
@@ -437,6 +445,7 @@ export function App() {
       <ShareSheet projectId={shareProject} onClose={() => setShareProject(null)} />
       <PomodoroFocus />
       <MacUpdateCard enabled={!QUICK_ADD && ready && (connected || demo) && !tourOpen && !walkthroughOpen && !whatsNew} />
+      {!QUICK_ADD && ready && (connected || demo) && <YearlyRecapEntry />}
       <PomodoroAsk open={askPomodoro && !pomodoroAsked} onClose={() => setAskPomodoro(false)} />
       {walkthroughOpen && <Suspense fallback={null}>
         <Walkthrough
@@ -501,6 +510,7 @@ export function App() {
                 <span>{toast.message}</span>
                 {toast.undo && (
                   <button
+                    className="toastundo"
                     aria-label={`${t('common.undo')} — ${toast.message}`}
                     onClick={() => { toast.undo?.(); dismissToast(toast.id); }}
                   >
@@ -544,6 +554,8 @@ interface ShellProps {
   openSearch: (seed: string) => void;
   shortcutsOpen: boolean;
   setShortcutsOpen: (open: boolean) => void;
+  /** The yearly recap may be announced: nothing else is asking for attention. */
+  recapAnnounce: boolean;
   issuesOpen: boolean;
   setIssuesOpen: (open: boolean) => void;
   insightsOpen: boolean;
@@ -677,7 +689,7 @@ function paintBrowserChrome(): void {
 const TIME_PAGES = new Set<Route['view']>(['week', 'today', 'project', 'label', 'inbox', 'month', 'someday']);
 
 function AppShell({
-  route, openTaskId, setOpenTaskId, composerOpen, setComposerOpen,
+  route: liveRoute, recapAnnounce, openTaskId, setOpenTaskId, composerOpen, setComposerOpen,
   searchOpen, setSearchOpen, searchSeed, openSearch, shortcutsOpen, setShortcutsOpen,
   issuesOpen, setIssuesOpen,
   insightsOpen, setInsightsOpen, projectSheet, setProjectSheet,
@@ -685,8 +697,14 @@ function AppShell({
   placement, setPlacement,
 }: ShellProps) {
   const { t } = useT();
+  /* The navigation answers a click at once; the page it leads to is drawn
+     behind it, and a second click starts over rather than waiting (#514).
+     Everything that describes the page on screen follows the page. */
+  const route = useDeferredValue(liveRoute);
+  useEffect(() => { setRecapAnnounce(recapAnnounce); }, [recapAnnounce]);
   const { snapshot, items, childrenOf } = useData(route.view === 'project' ? `project:${route.id}` : route.view === 'label' ? `label:${route.id}` : route.view === 'filter' ? `filter:${route.id}` : route.view);
   const conflictSettings = useStore((s) => s.prefs.conflicts);
+  const quickThreshold = useStore((s) => s.prefs.quickThreshold);
   const demo = useStore((s) => s.demo);
   const updateReady = useUpdateReady();
   const phone = usePhone();
@@ -697,8 +715,8 @@ function AppShell({
   const roots = useMemo(() => rootItems(items), [items]);
   const snapshotForBell = useDataSnapshot();
   const conflictCount = useMemo(
-    () => detectConflicts(roots, childrenOf, conflictSettings).length + unreadCount(snapshotForBell),
-    [roots, childrenOf, conflictSettings, snapshotForBell],
+    () => detectConflicts(roots, childrenOf, conflictSettings, quickThreshold).length + unreadCount(snapshotForBell),
+    [roots, childrenOf, conflictSettings, quickThreshold, snapshotForBell],
   );
 
   /** Whatever the page in front is showing, so the dialogs never describe another one. */
@@ -765,7 +783,7 @@ function AppShell({
 
   /* Every way out of the browse page is a navigation, so one effect closes it
      rather than each of its thirty buttons remembering to. */
-  useEffect(() => setBrowseOpen(false), [route.view, route.id, route.sectionId, setBrowseOpen]);
+  useEffect(() => setBrowseOpen(false), [liveRoute.view, liveRoute.id, liveRoute.sectionId, setBrowseOpen]);
 
   /* The "I have time" panel answers about the page it is on. A page with no
      pill for it (Upcoming, Insights, the review) has nothing to ask it of, so
@@ -849,11 +867,15 @@ function AppShell({
      in `App` because deleting a task asks for confirmation, and the dialog
      that asks lives inside this shell. */
   useSelectionBlocks();
+  /* The page in front is still the one being left until the next is drawn. */
+  const navigating = useRef(false);
+  useLayoutEffect(() => { navigating.current = route !== liveRoute; }, [route, liveRoute]);
   useKeyboard({
     openTask,
     openSearch,
     openComposer: addTask,
     openShortcuts: () => setShortcutsOpen(true),
+    navigating: () => navigating.current,
   });
   const addTaskTo = useCallback((next: ComposerPlacement) => {
     setPlacement(next);
@@ -918,7 +940,7 @@ function AppShell({
       data-density={density}
     >
       <Sidebar
-        route={route}
+        route={liveRoute}
         onAddTask={addTask}
         onSearch={() => setSearchOpen(true)}
         onIssues={() => setIssuesOpen(true)}
@@ -959,20 +981,21 @@ function AppShell({
           </span>
         </header>
 
-        <section className="screen active">
+        {/* Which page is drawn, which can be a moment behind the address (#514). */}
+        <section className="screen active" data-route={routeKey(route)}>
           {pageContent}
         </section>
 
         <nav className="mobile-nav" aria-label={t('nav.projects')}>
           <button
-            aria-current={route.view === 'inbox' ? 'page' : undefined}
+            aria-current={liveRoute.view === 'inbox' ? 'page' : undefined}
             onClick={() => navigate('inbox')}
            aria-label={t('nav.inbox')}>
             <Icon name="inbox" size="lg" />
             {t('nav.tab.inbox')}
           </button>
           <button
-            aria-current={route.view === 'week' ? 'page' : undefined}
+            aria-current={liveRoute.view === 'week' ? 'page' : undefined}
             onClick={() => navigate('week')}
            aria-label={t('nav.week')}>
             <Icon name="week" size="lg" />
@@ -983,7 +1006,7 @@ function AppShell({
             <i><Icon name="plus" /></i>
           </button>
           <button
-            aria-current={route.view === 'upcoming' ? 'page' : undefined}
+            aria-current={liveRoute.view === 'upcoming' ? 'page' : undefined}
             onClick={() => navigate('upcoming')}
            aria-label={t('nav.upcoming')}>
             <Icon name="upcoming" size="lg" />
@@ -995,7 +1018,7 @@ function AppShell({
               slot it gives up goes to a destination: Someday, which was
               otherwise two taps away behind that same menu. */}
           <button
-            aria-current={route.view === 'someday' ? 'page' : undefined}
+            aria-current={liveRoute.view === 'someday' ? 'page' : undefined}
             onClick={() => navigate('someday')}
            aria-label={t('nav.someday')}>
             <Icon name="someday" size="lg" />
@@ -1020,14 +1043,14 @@ function AppShell({
         onClose={() => setOpenTaskId(null)}
         onOpen={openTask}
       />
-      <Issues open={issuesOpen} onClose={() => setIssuesOpen(false)} onOpen={openTask} />
-      <Search
-        open={searchOpen}
+      {issuesOpen && <Suspense fallback={null}><Issues open onClose={() => setIssuesOpen(false)} onOpen={openTask} /></Suspense>}
+      {searchOpen && <Suspense fallback={null}><Search
+        open
         seed={searchSeed}
         onClose={() => setSearchOpen(false)}
         onOpen={openTask}
-      />
-      <Shortcuts open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
+      /></Suspense>}
+      {shortcutsOpen && <Suspense fallback={null}><Shortcuts open onClose={() => setShortcutsOpen(false)} /></Suspense>}
       <ProjectSheet target={projectSheet} onClose={() => setProjectSheet(null)} />
 
       {/* The same sidebar, as a page. One list of destinations, not two that
@@ -1050,7 +1073,7 @@ function AppShell({
             </button>
           </div>
           <Sidebar
-            route={route}
+            route={liveRoute}
                 variant="sheet"
             onAddTask={() => { setBrowseOpen(false); addTask(); }}
             onSearch={() => { setBrowseOpen(false); setSearchOpen(true); }}

@@ -128,7 +128,7 @@ test('#336 after an update, the missed releases are one list, pictures first the
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('enhanced:changelog', { detail: { versions: ['2.20.0', '2.21.0'] } })));
   const dialog = page.getByRole('dialog', { name: 'What’s new since your last visit' });
   await expect(dialog.locator('.whatsnew-release')).toHaveCount(0);
-  // The dialog loads on demand: read the list once it is there.
+  // The list is read from the changelog, which arrives a moment after the window.
   await expect(dialog.locator('.whatsnew-feed > li').first()).toBeVisible();
   /* Pictures lead; inside the pictures and inside the rest, new, better, fixed. */
   const entries = await dialog.locator('.whatsnew-feed > li').evaluateAll((items) => items.map((item) => ({
@@ -202,7 +202,7 @@ test('#335 dragging a heading moves the column and opens no menu; Display follow
   await expect(page.locator('.tablemenu')).toHaveCount(0);
   expect(await sorted()).toEqual(sortedBefore);
   await page.reload();
-  expect((await headings(page)).map((name) => name.replace(/ [↑↓]$/, ''))[1]).toBe('Tags');
+  await expect.poll(async () => (await headings(page)).map((name) => name.replace(/ [↑↓]$/, ''))[1]).toBe('Tags');
 });
 
 test('#335 the assignee column is a person icon with its own name, off by default', async ({ demo: page }) => {

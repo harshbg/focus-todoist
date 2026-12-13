@@ -1,3 +1,4 @@
+import { repeatDescription } from '@/domain/repeatDescription';
 import { differenceInCalendarDays } from 'date-fns';
 import { TaskCommentBadge } from './TaskCommentBadge';
 import { tableRowColor } from '@/domain/table';
@@ -17,6 +18,7 @@ import {
 } from './dnd/RowList';
 import { ROW_MOVE_EVENT, type RowMove } from '@/hooks/useKeyboard';
 import { TaskActions } from './TaskActions';
+import { useRowArmed } from '@/hooks/useRowArmed';
 import { DustActions, DustAge } from './DustRow';
 import { useT } from '@/hooks/useT';
 import { usePhoneBehaviour } from '@/hooks/useTouchLayout';
@@ -102,6 +104,8 @@ function TaskRowView({
   const { setRowRef, nestOver, landing, landingBefore } = useRowTarget(item.id, { nestable, disabled: !!item.projection });
   const list = useRowList();
   const rowEl = useRef<HTMLDivElement | null>(null);
+  /* Shown under the pointer only, so drawn the first time it comes (#365). */
+  const handleArmed = useRowArmed(rowEl, lifted);
 
   /* ⌘↑ / ⌘↓ from the keyboard: this task takes the place of the one above or
      below it — among the list's tasks, or among its parent's subtasks — the
@@ -181,7 +185,6 @@ function TaskRowView({
   const keepInSomeday = useStore((s) => s.keepInSomeday);
   const picked = useStore((s) => s.selection.includes(item.id));
   const toggleSelection = useStore((s) => s.toggleSelection);
-  const selectionAnchor = useStore((s) => s.selectionAnchor);
   const setSelectionAnchor = useStore((s) => s.setSelectionAnchor);
   const selectRange = useStore((s) => s.selectRange);
   const showSubtasks = useContext(ShowSubtasks) && !item.projection;
@@ -281,6 +284,9 @@ function TaskRowView({
       .map((row) => row.dataset.taskId)
       .filter((id): id is string => Boolean(id));
     const ids = [...new Set(visible)];
+    /* Read when the range is made: a subscription redrew every row of the
+       page each time a click moved the anchor (#367). */
+    const { selectionAnchor } = useStore.getState();
     const from = selectionAnchor ? ids.indexOf(selectionAnchor) : -1;
     const to = ids.indexOf(item.id);
     if (from < 0 || to < 0) {
@@ -299,8 +305,8 @@ function TaskRowView({
   /* A task committed to the week or the month with no day is shown by that, as a
      date would be, not by the tag that carries it. */
   const horizon = item.due ? null : item.labels.some((l) => l.toLowerCase() === weekLabel().toLowerCase())
-    ? 'review.to.anytime' as const
-    : item.labels.some((l) => l.toLowerCase() === monthLabel().toLowerCase()) ? 'review.to.month' as const : null;
+    ? 'nav.week' as const
+    : item.labels.some((l) => l.toLowerCase() === monthLabel().toLowerCase()) ? 'nav.month' as const : null;
   const visibleLabels = item.labels.filter((l) => !l.toLowerCase().startsWith('est-')
     && !(horizon && [weekLabel().toLowerCase(), monthLabel().toLowerCase()].includes(l.toLowerCase())));
 
@@ -343,7 +349,7 @@ function TaskRowView({
         {item.due?.is_recurring && (
           <span
             className={`repeatdot ${late ? 'late' : isToday(item) ? 'today' : 'future'}`}
-            title={item.due.string}
+            title={repeatDescription(item.due.string, locale)}
           >
             <Icon name="repeat" size="sm" />
           </span>
@@ -503,7 +509,7 @@ function TaskRowView({
       >
         {dragHandleProps && (
           <span className="drag" title={t('task.drag')} {...dragHandleProps}>
-            <Icon name="drag" />
+            {handleArmed && <Icon name="drag" />}
           </span>
         )}
 

@@ -107,7 +107,7 @@
 .page .periodbar{justify-content:flex-start;gap:14px 18px;margin-top:18px;margin-bottom:6px}
 .periodbar .pagerlabel{min-width:128px;font-size:14px;letter-spacing:-.005em}
 .dashboard-bento .dashboard-group-label{
-  margin:30px 0 -2px;font-size:11.5px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--faint);
+  margin:30px 0 -2px;font-size:11.5px;font-weight:600;letter-spacing:normal;text-transform:none;color:var(--faint);
 }
 .dashboard-bento .dashboard-group-label:first-child{margin-top:12px}
 .dashboard-bento .card{border-radius:22px;padding:22px 24px}
@@ -208,7 +208,7 @@
    follow without one, as the prototype has them. */
 .detail-main .detail-section{padding-left:0}
 .detail-main .detail-section.boxed{
-  margin-top:20px;padding:12px 14px;border:1px solid var(--border-strong);border-radius:16px;
+  margin-top:20px;padding:12px 14px;border:1px solid color-mix(in srgb,var(--border) 55%,transparent);border-radius:16px;background:var(--surface-2);
 }
 .detail-main .detail-section.comments{margin-top:22px}
 .detail-main .detail-section .sectionlabel{font-size:12px;font-weight:700;color:var(--muted)}
@@ -999,7 +999,7 @@ html.dragging-row .col .taskwrap{transition:margin .16s ease}
 /* The open task. The check is a small squircle that sits on the title's first line; the blocks under the
    title (subtasks, comments) start where the title starts, not under the check. Comments are people. */
 .detail-headline{grid-template-columns:18px minmax(0,1fr);gap:12px}
-.detail-headline .check{width:18px;height:18px;margin-top:6px;border-radius:7px}
+.detail-headline .check{width:16px;height:16px;margin-top:10px;border-radius:5px}
 .detail-headline .check .ic{width:11px;height:11px}
 .detail-main .detail-section{margin-left:30px}
 .comment{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:start;padding:10px 0;border-bottom:0}
@@ -1120,7 +1120,7 @@ html.dragging-row .col .taskwrap{transition:margin .16s ease}
 .timescope.seg-slide > button[aria-pressed="true"],.timescope.seg-slide > button[aria-checked="true"]{color:var(--on-accent,#fff)}
 .timesummary{margin:0;border-radius:14px}
 .timelist{display:grid;background:var(--subtle);border-radius:18px;padding:4px 12px}
-.timelist .timerow{margin-inline:0;padding:10px 0}
+.timelist .timerow{margin-inline:0;padding:10px 8px 10px 10px}
 .timehint,.timenothing,.timefoot{margin:0 8px;color:var(--muted);font-size:13px;line-height:1.5}
 .timefoot{text-align:center}
 
@@ -1871,6 +1871,8 @@ img.notifav{display:block;width:34px;height:34px;object-fit:cover}
 /* Equal page width for task lists, boards and their headers. */
 .page > :is(.phead,.metrics,.viewbar,.tabs,.mode,.empty),
 .page.wide > :is(.phead,.metrics,.viewbar,.tabs,.mode,.empty){max-width:none}
+.page.wide.dashboard-page > .phead{max-width:1092px}
+.page.wide.dashboard-page > .periodbar{max-width:1092px}
 /* Equal space around the toggle group between separators. */
 .display-toggles{padding-top:var(--s4)}
 :root[data-theme="dark"] .pactions .btn.insights-control{background:color-mix(in srgb,var(--accent) 24%,var(--surface));color:var(--text)}
@@ -2411,6 +2413,12 @@ html[data-navigation="pointer"] .task:focus-visible::after{content:none}
 .pactions .btn.insights-control { color:var(--accent-dark); }
 :root[data-theme="dark"] .pactions .btn.insights-control { color:var(--accent-dark); }
 .detail-side .priopill[aria-checked="true"] { text-decoration:none; }
+/* The chosen priority uses the same surface as the neighbouring fields. */
+.detail-side .priopills{background:transparent;padding:3px;gap:0}
+.detail-side .priopills::before{box-sizing:border-box;border:1px solid var(--border);box-shadow:0 1px 3px #0001}
+.detail-side .priopill:not([aria-checked="true"]){color:var(--muted)}
+.notiflist li:not(.unread) .notifline{color:var(--muted)}
+.notiflist li:not(.unread) .notifav-wrap{filter:grayscale(.8);opacity:.7}
 .propadd { padding:0; line-height:1; }
 .propadd .ic { display:block; }
 .estrow { align-items:start; }
@@ -2441,3 +2449,81 @@ html[data-navigation="pointer"] .task:focus-visible::after{content:none}
 .deadline-pro-notice { padding:14px; max-width:260px; font-size:var(--fs-13); }
 .deadline-pro-notice p { margin:0; }
 .deadline-pro-notice a { color:var(--accent); text-decoration:underline; text-underline-offset:2px; }
+
+/* Section titles start at the same edge as the task checkboxes. */
+@media (hover:hover) and (min-width:721px){
+  .ghead .gcaret{position:absolute;left:-27px;top:50%;transform:translateY(-50%);margin:0;width:22px;opacity:1}
+  .ghead:has(.gnamegrow) .gcaret{top:calc(var(--gline) - 11px);transform:none;margin:0}
+}
+.ghead .gcaret:hover{background:transparent;color:var(--faint)}
+.ghead .gcaret:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+:is(.navitem,.navtwist,.side-disclose,.workspace-folder,.macapp-actions .btn)[aria-expanded] > .disclosure-chevron{transition:transform .15s ease}
+:is(.navitem,.navtwist,.side-disclose,.workspace-folder,.macapp-actions .btn)[aria-expanded="false"] > .disclosure-chevron{transform:rotate(-90deg)}
+.detail-body:has(.detail-edit-surface.is-editing) .detail-side,
+.detail-body:has(.detail-edit-surface.is-editing) .detail-section{opacity:.38;transition:opacity .18s}
+@media (prefers-reduced-motion:reduce){
+  :is(.navitem,.navtwist,.side-disclose,.workspace-folder,.macapp-actions .btn)[aria-expanded] > .disclosure-chevron,
+  .detail-body:has(.detail-edit-surface.is-editing) .detail-side,
+  .detail-body:has(.detail-edit-surface.is-editing) .detail-section{transition:none}
+}
+
+/* Readable text on the dark surfaces: fills and icons keep their original tones. */
+:root[data-theme="dark"] .meta .late,
+:root[data-theme="dark"] .icard.late .ikicker,
+:root[data-theme="dark"] .latelist time,
+:root[data-theme="dark"] .filtererror,
+:root[data-theme="dark"] .quickshortcut-problem { color: var(--late-dark); }
+:root[data-theme="dark"] .quadrant.urgent-important .gname { color:#f08a80; }
+:root[data-theme="dark"] .quadrant.not-urgent-important .gname { color:#f0b35a; }
+:root[data-theme="dark"] .quadrant.urgent-not-important .gname { color:#8ab4f0; }
+:root[data-theme="dark"] .addsection-label { color:var(--accent-dark); }
+:root[data-theme="dark"] .sidebar .navitem.tagitem .taglabel { color:var(--muted); }
+:root[data-theme="dark"] .sidebar .navitem.tagitem[aria-current="page"] .taglabel { color:var(--side-icon-sel); }
+
+/* Make editable board section names discoverable (#502). */
+.chead-title .gnamewrap[role="button"]{cursor:text;border-radius:4px;transition:background-color .15s}
+.chead-title .gnamewrap[role="button"]:hover,.chead-title .gnamewrap[role="button"]:focus-visible,.chead-title .gnamearea:focus{background:var(--hover)}
+
+/* The board name has the same inset in read and edit states. */
+.chead-title .gnamewrap[role="button"],.chead-title .gnamearea{padding:3px 6px;margin:-3px -6px;box-sizing:content-box;width:100%;border-radius:5px}
+.chead-title .gnamewrap[role="button"]:hover,.chead-title .gnamearea:focus{background:var(--hover)}
+
+/* Comment editing grows with the text, capped at ten lines. */
+.comment-edit .comment-field{field-sizing:content;line-height:1.4;max-height:calc(10 * 1.4em + 18px);overflow-y:auto}
+.ghead .gmore{opacity:1}
+.task-table .ghead{padding-left:calc(var(--fz-check) + 6px)}
+
+.board .col{position:relative}
+.board-section-grip{border:0;background:none;color:var(--muted);cursor:grab;padding:2px;touch-action:none}
+.board-section-slot{position:absolute;top:0;bottom:0;width:50%;pointer-events:none;z-index:3}
+.board-section-slot.before{left:0}.board-section-slot.after{right:0}
+.board-section-slot.over:after{content:"";position:absolute;top:0;bottom:0;width:3px;background:var(--accent)}
+.board-section-slot.before.over:after{left:0}.board-section-slot.after.over:after{right:0}
+
+.comment-reply{border:0;background:transparent;color:var(--muted);font:inherit;font-size:12px;cursor:pointer;padding:4px 6px;border-radius:6px}.comment-reply:hover{background:var(--hover);color:var(--text)}
+
+.board .chead-title{flex:1 1 0;min-width:0}
+
+/* Keep the label star close to the name. */
+.ptitle:has(.label-titlefield){display:flex;align-items:center;gap:2px;min-width:0}
+.ptitle .label-titlefield{field-sizing:content;width:auto;min-width:2ch;max-width:min(55vw,32ch)}
+.task-table .ghead .gtoggle{flex:0 1 auto}
+.task-table .ghead .gmore{margin-left:2px}
+.task-table .ghead .gcaret{left:calc(var(--fz-check) - 25px);margin-left:0;opacity:1;z-index:5}
+.projectmenu.sectionmenu .opt.danger,.projectmenu.sectionmenu .opt.danger .ic{color:var(--late-dark)}
+.board .chead{align-items:flex-start;gap:6px;cursor:grab}
+.board .chead:active{cursor:grabbing}
+.board .chead-title{min-width:0}
+.board .chead-title .gnamewrap[role="button"]{display:-webkit-inline-box;width:auto;max-width:100%;vertical-align:top}
+.board .chead-title .gnamearea{field-sizing:content;width:auto;min-width:2ch;max-width:100%}
+.comment-reply{border-radius:99px}
+
+/* Preview section order while a board column is carried. */
+.board .col.section-carrying{z-index:20;box-shadow:0 12px 30px rgb(0 0 0 / .18);opacity:.97;cursor:grabbing;transition:none;pointer-events:none}
+.board .col.section-shifting{transition:transform .18s ease}
+.board .col.section-shifting .board-section-slot.over::after{display:none}
+@media (prefers-reduced-motion:reduce){.board .col.section-shifting{transition:none}}
+
+.board > div:has(> .board-section-placeholder){position:relative}
+.board-section-placeholder{position:absolute;inset:0;border-radius:20px;pointer-events:none;background:color-mix(in srgb,var(--accent) 8%,var(--frame-card));transition:transform .18s ease}
+@media (prefers-reduced-motion:reduce){.board-section-placeholder{transition:none}}

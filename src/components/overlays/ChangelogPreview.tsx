@@ -6,7 +6,9 @@ import { COLOUR_CHOICES } from './ProjectSheet';
 import { colorValue } from '@/domain/colors';
 import type { ChangelogVisual } from '@/domain/changelogVisuals';
 import './changelog-preview.css';
+import slashFormatting from '@/assets/changelog-slash.png';
 import uncompletableMenu from '@/assets/changelog-uncompletable.png';
+import yearInReview from '@/assets/changelog-year-in-review.png';
 
 const PAD = 15;
 
@@ -64,6 +66,60 @@ export function ChangelogPreview({ kind }: { kind: ChangelogVisual | null }) {
   let content: ReactNode;
   switch (kind) {
     case null: return null;
+    case 'textFormatting':
+      content = <div className="cv-format-example">
+        <div className="cv-format-toolbar">{(['bold', 'italic', 'strike', 'code', 'link'] as const).map((icon) => <span key={icon}><Icon name={icon} /></span>)}</div>
+        <div className="cv-field">Prepare the <mark>presentation</mark></div>
+        <div className="cv-row"><Icon name="checkbox" size="sm" /><span>Prepare the <strong>presentation</strong></span></div>
+      </div>; break;
+    case 'dateCalendar':
+      content = <div className="cv-date-context">
+        <div className="cv-date-context-page"><strong>Today</strong><small>5 tasks · 2 h 08 estimated</small>{row('Prepare the presentation', 'checkbox', 'Today')}{row('Review the copy', 'checkbox')}</div>
+        <div className="cv-date-context-picker"><div className="cv-field">Type a date…</div>{row('Today', 'calendar', 'Thu 3 Dec')}{row('Tomorrow', 'arrow-right', 'Fri 4 Dec')}<strong>December 2026</strong><div className="cv-date-grid">{Array.from({ length: 42 }, (_, i) => <span key={i} className={i === 3 ? 'on' : ''}>{i === 0 ? 30 : ((i - 1) % 31) + 1}</span>)}</div></div>
+      </div>; break;
+    case 'displayChanges':
+      content = <div className="cv-display-real">
+        <div className="cv-display-page"><strong>Today</strong><span>5 tasks · 2 h 08 estimated</span><div className="cv-display-page-lines"><i /><i /><i /></div><div className="cv-display-trigger"><Icon name="sliders" size="sm" /> Display <b>2</b></div></div>
+        <div className="cv-display-pop"><div className="cv-display-head"><b>Display</b><span>Reset all</span></div><div className="cv-display-modes">{(['list', 'board', 'table', 'calendar'] as const).map((mode) => <span className={mode === 'list' ? 'on' : undefined} key={mode}><Icon name={mode} size="sm" />{mode === 'list' ? 'List' : mode === 'board' ? 'Board' : mode === 'table' ? 'Table' : 'Calendar'}</span>)}</div><div className="cv-display-groups"><div><small>Grouping <i /></small><div><Icon name="list" size="sm" /> Project <span>⌄</span></div></div><div><small>Sort</small><div><Icon name="flag" size="sm" /> Priority <span>⌄</span></div></div></div><div className="cv-display-filter-label">Filters</div><div className="cv-display-filter"><Icon name="flag" size="sm" /><i /> P2, P3, P4 <span>⌄</span></div></div>
+      </div>; break;
+    case 'completionUndo': {
+      const box = (priority: 'p1' | 'p2' | 'p3', done = false) => <span className={`cv-check ${priority}${done ? ' on' : ''}`}>{done && <Icon name="check" size="sm" />}</span>;
+      content = <div className="cv-undo">
+        <div className="cv-undo-list">
+          <div className="cv-undo-row">{box('p2')}<span>Send the quote</span><small>Tomorrow</small></div>
+          <div className="cv-undo-row done">{box('p1', true)}<span>{task}</span><small>Today</small></div>
+          <div className="cv-undo-row">{box('p3')}<span>{review}</span><small>Friday</small></div>
+        </div>
+        <div className="cv-undo-toast"><Icon name="check" size="sm" />{say('Task completed')}<b>{say('Undo')}</b></div>
+      </div>; break;
+    }
+    case 'yearInReview': return <div className="changelog-preview" data-changelog-preview={kind} aria-hidden="true"><img src={yearInReview} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /></div>;
+    case 'slashFormatting': return <div className="changelog-preview" data-changelog-preview={kind} aria-hidden="true"><img src={slashFormatting} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /></div>;
+    case 'subtaskActions':
+      content = <div className="cv-subtask-actions">
+        <div className="cv-subtask-actions-task">
+          <div className="cv-subtask-actions-title"><span className="cv-subtask-actions-check parent" /><strong>Rebuild the home page</strong></div>
+          <div className="cv-subtask-actions-box">
+            <div className="cv-subtask-actions-label">Subtasks <span>◌ 0/3</span></div>
+            <div className="cv-subtask-actions-row selected"><span className="cv-subtask-actions-check" /><span>Write the copy</span><Icon name="more" size="sm" /></div>
+            <div className="cv-subtask-actions-row"><span className="cv-subtask-actions-check" /><span>Choose the images</span></div>
+            <div className="cv-subtask-actions-row"><span className="cv-subtask-actions-check" /><span>Build the layout</span></div>
+          </div>
+        </div>
+        <div className="cv-subtask-actions-menu">
+          <div className="cv-subtask-actions-item"><Icon name="edit" size="sm" />Edit task</div>
+          <div className="cv-subtask-actions-separator" />
+          <div className="cv-subtask-actions-label">Start date</div>
+          <div className="cv-subtask-actions-dates">{(['sun', 'sofa', 'calendar-arrow-right', 'reset', 'calendar-x', 'calendar'] as IconName[]).map((icon) => <Icon key={icon} name={icon} size="sm" />)}</div>
+          <div className="cv-subtask-actions-separator" />
+          <div className="cv-subtask-actions-item"><Icon name="deadline" size="sm" />Deadline</div>
+          <div className="cv-subtask-actions-separator" />
+          <div className="cv-subtask-actions-label">Priority</div>
+          <div className="cv-subtask-actions-priorities">{[1, 2, 3, 4].map((p) => <span key={p} style={{ color: `var(--p${p})` }}><Icon name="flag" size="sm" />P{p}</span>)}</div>
+          <div className="cv-subtask-actions-separator" />
+          <div className="cv-subtask-actions-item"><Icon name="project" size="sm" />Move to project</div>
+        </div>
+      </div>; break;
     case 'uncompletableMenu':
       content = <img className="cv-uncompletable-menu" src={uncompletableMenu} alt="" />; break;
     case 'tableSection':

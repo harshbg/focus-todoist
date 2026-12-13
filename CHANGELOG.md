@@ -42,6 +42,98 @@ translation lives in CHANGELOG.fr.md.
 - Only what a person using the app can see or do. No technical work, no
   intermediate states of the same release.
 
+## 2.46.1
+
+🐛 **A more accurate year in review.** The comparison with last year covers the same dates in both years and says which. Deleted tasks, tasks that no longer repeat and archived projects count. Your goal streak keeps its full length, goal days skip ignored days, and if you joined this year, averages start that day.
+
+## 2.46.0
+
+🆕 **Your year in review.** Rediscover your productivity of the year in a fun way. You can find it as a banner or in the dashboard.
+
+🆕 **Format text in titles and comments.** Select text to make it bold, italic, struck through or code, or add a link. Comments also support quotes.
+
+🆕 **Choose a date more easily.** When setting a start date or deadline, the calendar now appears directly below the quick choices. Pick a day without opening a second screen.
+
+🆕 **Choose what counts as a quick task.** Set a maximum duration in Settings to make the group fit the way you work.
+
+🎨 **Find your pages more easily.** The account menu now gives you access to Logbook, Dashboard and Review, even when they are hidden from the sidebar.
+
+🎨 **Understand repeating tasks.** The date explains when a task repeats, including when its next date depends on when you complete it.
+
+🎨 **See how much room you have.** An indicator next to your estimated time and on calendar days shows your workload against your capacity.
+
+🎨 **Schedule a task for today in one click.** The task menu now includes a Today shortcut.
+
+🐛 **A clearer table.** Frozen columns follow the row hover, and long cells no longer spill into the next row.
+
+## 2.45.1
+
+🐛 **Small fixes.** Quick duration choices now save on mobile, calendar lines and controls are easier to use, and Pomodoro stays in sync across tabs. My Week and Insights update when a new day begins, and an unfinished link in a description no longer freezes a view.
+
+## 2.45.0
+
+🎨 **See which display settings have been changed.** A coloured dot highlights changed options in Display, so you can find them at a glance.
+
+🎨 **Design refinements.** Settings are easier to read, and a discreet scrollbar helps you navigate a longer sidebar.
+
+## 2.44.0
+
+🆕 **Undo a completed task.** When you tick a task, a "Task completed" message appears with an Undo button, on every screen and on your phone. Complete several at once and you get a single message. A repeating task goes back to the date it had.
+
+## 2.43.0
+
+🎨 **Start a Pomodoro from “I have time”.** Hover over a task in the “I have time” panel and click the timer to start a Pomodoro for that task. When nothing fits, click the suggested duration to see more tasks.
+
+🐛 **Descriptions move less when editing.** Text could change size or wrap onto different lines when you started editing. It now stays more consistent, including on mobile.
+
+🐛 **Links are detected more accurately.** Links with parentheses are recognised in full, and punctuation at the end of a sentence stays outside the link.
+
+🐛 **Design fixes.** The mobile top bar stays in place while scrolling. Keyboard focus is easier to see in the daily review and the description formatting toolbar.
+
+## 2.42.1
+
+🎨 **A faster first visit.** Enhanced loads less code before showing your tasks, especially when you open it on a slower connection.
+
+## 2.42.0
+
+🎨 **Sections are easier to reorder.** In board view, drag a section by its header to move it where you need it. You can see exactly where it will land before letting go.
+
+🎨 **Tag pages got better.** Add a tag to your favourites from its title, or use its menu to edit it, copy its link or delete it.
+
+🎨 **Responding to someone is easier.** Todoist doesn’t support threaded replies, but you can now reply to a collaborator’s comment with their name already mentioned. The edit field also grows to fit longer comments.
+
+🎨 **Add multiple tasks faster.** When you paste a list of tasks and confirm, they appear while synchronisation continues.
+
+🐛 **Descriptions stay steadier while editing.** Headings, paragraphs and lists keep their layout more closely when you edit a description.
+
+🐛 **Sections are clearer in table view.** Section titles align with the task checkboxes, and the chevron lets you collapse or expand a section.
+
+## 2.41.0
+
+🆕 **Better format descriptions with a slash.** Type `/` while editing a task’s description to quickly add a heading, list, checklist and more.
+
+🐛 **Various fixes.** Hovering over a board section title now hints that it can be renamed. Bullet points now appear in task comments. Dates, headings and other details should be easier to read in dark mode.
+
+## 2.40.0
+
+🎨 **Performance refinements.** The sidebar responds the moment you click, and long lists appear up to twice as fast. On large accounts, typing a task, opening one and opening the search are more responsive.
+
+## 2.39.0
+
+🎨 **Task composer refinements.** When adding a task, use the search bar to find a project or section. If you try to close a draft, a confirmation lets you keep editing so you don’t lose your changes.
+
+🎨 **Quickly edit subtasks in an open task.** Right-click a subtask or use its three-dot menu to change its properties without opening the subtask.
+
+🎨 **Dashboard design refinements.** The header and date controls now align with the rest of the page. The Edit layout button is more discreet.
+
+🎨 **Notifications are easier to read.** Read notifications are more discreet, unread ones keep their coloured dot, and the extra icon on avatars has been removed.
+
+🎨 **Open task view design refinements.** The rest of the task fades when you edit its title or description. The subtasks have a light grey background, and the priority selector has a cleaner look.
+
+🎨 **Other design refinements.** Group and section chevrons point right when closed and down when open. In lists, section chevrons are back in the left margin, aligning the titles with the tasks.
+
+🐛 **Renaming a section no longer collapses it.** Editing a section name could cause it to close. Now it stays open while you rename it.
+
 ## 2.38.0
 
 🐛 **Links in task titles now display correctly.** Apostrophes and other characters now appear as expected in link labels.

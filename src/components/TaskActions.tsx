@@ -1,9 +1,11 @@
+import { repeatDescription } from '@/domain/repeatDescription';
 import { TodoistMark } from './TodoistMark';
 import { addDays, nextMonday, nextSaturday, startOfDay } from 'date-fns';
 import { confirmUndatedMove } from '@/domain/confirmUndatedMove';
 import { AssigneeField } from './AssigneeField';
 import { assignees } from '@/domain/sharing';
 import { useProjectPeople } from '@/hooks/useProjectPeople';
+import { useRowArmed } from '@/hooks/useRowArmed';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { isUncompletable, toggleUncompletableContent, toTodoistPriority } from '@/domain/types';
@@ -99,13 +101,14 @@ function useMenuPlacement(menu: string, anchorRef: React.RefObject<HTMLElement |
       const fitsAbove = height <= roomAbove;
       // Below by default: a menu only moves when the other side is genuinely better.
       const goUp = fitsBelow ? false : fitsAbove ? true : roomAbove > roomBelow;
-      const room = goUp ? roomAbove : roomBelow;
-      const shown = Math.min(height, Math.max(120, Math.floor(room)));
-      if (!fitsBelow && !fitsAbove) {
-        menuBox.style.maxHeight = `${shown}px`;
+      const available = Math.max(0, window.innerHeight - margin * 2);
+      const shown = Math.min(height, available);
+      if (height > available) {
+        menuBox.style.maxHeight = `${available}px`;
         menuBox.style.overflowY = 'auto';
       }
-      const top = goUp ? box.top - ROWMENU_GAP_PX - shown : box.bottom + ROWMENU_GAP_PX;
+      const preferredTop = goUp ? box.top - ROWMENU_GAP_PX - shown : box.bottom + ROWMENU_GAP_PX;
+      const top = Math.min(Math.max(margin, preferredTop), Math.max(margin, window.innerHeight - margin - shown));
       const left = Math.min(
         Math.max(margin, box.right - width),
         Math.max(margin, window.innerWidth - width - margin),
@@ -146,6 +149,7 @@ function useMenuPlacement(menu: string, anchorRef: React.RefObject<HTMLElement |
 interface TaskActionsProps {
   item: Item;
   contextOnly?: boolean;
+  fullMore?: boolean;
   childrenOf: (id: string) => Item[];
   onOpen: (id: string) => void;
   /** Present on a task gathering dust: keeps it in Someday on purpose (#161). */
@@ -158,7 +162,7 @@ interface TaskActionsProps {
  * Each one is an icon with a real label and tooltip, so nothing depends on the
  * reader guessing what a glyph does.
  */
-export function TaskActions({ item, childrenOf, onOpen, onKeep, contextOnly = false }: TaskActionsProps) {
+export function TaskActions({ item, childrenOf, onOpen, onKeep, contextOnly = false, fullMore = false }: TaskActionsProps) {
   const { t, locale } = useT();
   const warmPeople = useProjectPeople(item.project_id, false);
   const assignTask = useStore((state) => state.assignTask);
@@ -199,6 +203,10 @@ export function TaskActions({ item, childrenOf, onOpen, onKeep, contextOnly = fa
   const placement = useMenuPlacement(phone ? 'none' : menu, ref, contextPoint);
 
   useEffect(() => { if (menu !== 'move') { setDest(''); setDestPick(-1); } }, [menu]);
+
+  /* Their icons are drawn once the row is pointed at, touched or focused; the
+     buttons stay, with their size and names, so nothing moves (#365). */
+  const armed = useRowArmed(ref, contextOnly || fullMore);
 
   /* Two ways to be asked for a menu, and the row is where both arrive: a key
      pressed on the row the cursor is on, and a finger held on the row under
@@ -267,11 +275,14 @@ export function TaskActions({ item, childrenOf, onOpen, onKeep, contextOnly = fa
 
   /* Moving a task means moving it somewhere it can live. Where it sits in time
      is the schedule menu's business, which is the button next to this one. */
+  /* Worked out when the menu opens: every row on a long page doing it for a
+     menu nobody opened was a good part of the time the page took (#365). */
+  const moving = menu === 'move';
   const projects = useMemo(
-    () => Object.values(allProjects)
+    () => (moving ? Object.values(allProjects)
       .filter((p) => !p.is_deleted && !p.is_archived && !p.is_folder)
-      .sort(byChildOrder),
-    [allProjects],
+      .sort(byChildOrder) : []),
+    [allProjects, moving],
   );
 
   /**
@@ -282,6 +293,7 @@ export function TaskActions({ item, childrenOf, onOpen, onKeep, contextOnly = fa
    * drag down the page into the right group.
    */
   const destinations = useMemo<Destination[]>(() => {
+    if (!moving) return [];
     const sections = Object.values(allSections)
       .filter((s) => !s.is_deleted && !s.is_archived)
       .sort(bySectionOrder);
@@ -312,7 +324,7 @@ export function TaskActions({ item, childrenOf, onOpen, onKeep, contextOnly = fa
           current: section.id === item.section_id,
         })),
     ]);
-  }, [projects, allSections, item.project_id, item.section_id, t]);
+  }, [moving, projects, allSections, item.project_id, item.section_id, t]);
 
   /* Typing narrows the list, on the section's name or on the project's, so
      "rev" finds "In review" wherever it lives. */
@@ -451,7 +463,7 @@ export function TaskActions({ item, childrenOf, onOpen, onKeep, contextOnly = fa
     if (labels.length !== item.labels.length) void updateTask(item.id, { labels });
 
     void setRecurrence(item.id, repeat).then(() => {
-      toast(t('task.repeats', { rule: repeat.string }), () => {
+      toast(repeatDescription(repeat.string, locale), () => {
         void apply([updateItem(item.id, before)], patch(before));
       });
     });
@@ -492,7 +504,7 @@ export function TaskActions({ item, childrenOf, onOpen, onKeep, contextOnly = fa
      wide. */
   const setEstimate = (value: number | null) => {
     setMenu('none');
-    void updateTask(item.id, { estimateMinutes: value });
+    if (value !== (computed ? null : minutes)) void updateTask(item.id, { estimateMinutes: value });
   };
 
   const back = contextPoint !== null || phone ? <button type="button" className="opt task-menu-back" onClick={() => setMenu('more')}><span><Icon name="arrow-left" size="sm" />{t('task.menuBack')}</span></button> : null;
@@ -522,7 +534,7 @@ export function TaskActions({ item, childrenOf, onOpen, onKeep, contextOnly = fa
       </div>}
       {menu === 'deadline' && <div className={`popover rowmenu schedulemenu${phone ? ' asSheet' : placement.className}`} role="menu" ref={placement.ref}>
         {back}
-        {deadlineLocked ? <div className="deadline-pro-notice"><p>{t('deadline.proRequired')} <a href="https://www.todoist.com/pricing" target="_blank" rel="noopener noreferrer">{t('deadline.learnMore')}</a></p></div> : <DatePicker value={item.deadline?.date ?? ''} label={t('detail.deadline')} onEscape={() => setMenu('none')} onPick={(date) => {
+        {deadlineLocked ? <div className="deadline-pro-notice"><p>{t('deadline.proRequired')} <a href="https://www.todoist.com/pricing?utm_source=todoist_enhanced&amp;utm_medium=referral&amp;utm_campaign=product&amp;utm_content=task-deadline" target="_blank" rel="noopener noreferrer">{t('deadline.learnMore')}</a></p></div> : <DatePicker value={item.deadline?.date ?? ''} label={t('detail.deadline')} onEscape={() => setMenu('none')} footer={item.deadline ? <button type="button" className="opt" onClick={() => { setMenu('none'); void updateTask(item.id, { deadline: null }); }}><span><Icon name="close" size="sm" /> {t('date.clearDeadline')}</span></button> : undefined} onPick={(date) => {
           setMenu('none'); void updateTask(item.id, { deadline: date ? { date: date.slice(0, 10), lang: locale } : null });
         }} />}
       </div>}
@@ -671,10 +683,11 @@ export function TaskActions({ item, childrenOf, onOpen, onKeep, contextOnly = fa
                 to be the whole of what hovering one would have shown — the
                 swipe tray is the shortcut to the three most-used of these, not
                 the only way to reach them. */}
-            {(phone || contextPoint !== null) && (
+            {(phone || contextPoint !== null || fullMore) && (
               <>
                 <div className="task-quick-label">{t('task.schedule')}</div>
                 <div className="task-date-shortcuts" role="group" aria-label={t('task.schedule')}>
+                  <button type="button" data-tooltip={t('date.today')} aria-label={t('date.today')} onClick={() => commitDate(toApiDate(new Date()))}><Icon name="calendar" /></button>
                   <button type="button" data-tooltip={t('date.tomorrow')} aria-label={t('date.tomorrow')} onClick={() => commitDate(toApiDate(addDays(new Date(), 1)))}><Icon name="sun" /></button>
                   <button type="button" data-tooltip={t('date.thisWeekend')} aria-label={t('date.thisWeekend')} onClick={() => commitDate(toApiDate(nextSaturday(new Date())))}><Icon name="sofa" /></button>
                   <button type="button" data-tooltip={t('date.nextWeek')} aria-label={t('date.nextWeek')} onClick={() => commitDate(toApiDate(nextMonday(new Date())))}><Icon name="calendar-arrow-right" /></button>
@@ -685,7 +698,7 @@ export function TaskActions({ item, childrenOf, onOpen, onKeep, contextOnly = fa
                     commitDate(toApiDate(next < tomorrow ? tomorrow : next));
                   }}><Icon name="reset" /></button>
                   <button type="button" data-tooltip={t('task.removeDate')} aria-label={t('task.removeDate')} disabled={!item.due} onClick={() => void schedule(null)}><Icon name="calendar-x" /></button>
-                  <button type="button" data-tooltip={t('date.pick')} aria-label={t('date.pick')} onClick={() => setMenu('schedule')}><Icon name="calendar" /></button>
+                  <button type="button" data-tooltip={t('date.pick')} aria-label={t('date.pick')} onClick={() => setMenu('schedule')}><Icon name="more" /></button>
                 </div>
                 <hr />
                 <button className="opt" onClick={() => setMenu('deadline')}>
@@ -779,21 +792,21 @@ export function TaskActions({ item, childrenOf, onOpen, onKeep, contextOnly = fa
               not: it is the number this whole app is built on, and asking for
               it should be a swipe rather than a trip through the panel. */}
           {/* Deep Work: start a focus block on this task, after choosing its length. */}
-          <StartFocus task={item} variant="row" />
+          <StartFocus task={item} variant="row" showIcon={armed} />
           <button
             className="rowact-wide"
             aria-label={t('task.edit')}
             title={t('task.edit')}
             onClick={() => onOpen(item.id)}
           >
-            <Icon name="edit" size="sm" />
+            {armed && <Icon name="edit" size="sm" />}
           </button>
           <button
             aria-label={t('task.setEstimate')}
             title={t('task.setEstimate')}
             onClick={() => setMenu('estimate')}
           >
-            <Icon name="clock" size="sm" />
+            {armed && <Icon name="clock" size="sm" />}
           </button>
       </>
 
@@ -803,7 +816,7 @@ export function TaskActions({ item, childrenOf, onOpen, onKeep, contextOnly = fa
         aria-expanded={menu === 'schedule'}
         onClick={() => setMenu(menu === 'schedule' ? 'none' : 'schedule')}
       >
-        <Icon name="calendar" size="sm" />
+        {armed && <Icon name="calendar" size="sm" />}
       </button>
 
       <button
@@ -812,7 +825,7 @@ export function TaskActions({ item, childrenOf, onOpen, onKeep, contextOnly = fa
         aria-expanded={menu === 'move'}
         onClick={() => setMenu(menu === 'move' ? 'none' : 'move')}
       >
-        <Icon name="project" size="sm" />
+        {armed && <Icon name="project" size="sm" />}
       </button>
 
       {(hasPeople || item.responsible_uid) && (
@@ -827,7 +840,7 @@ export function TaskActions({ item, childrenOf, onOpen, onKeep, contextOnly = fa
         aria-expanded={menu === 'more'}
         onClick={() => setMenu(menu === 'more' ? 'none' : 'more')}
       >
-        <Icon name="more" size="sm" />
+        {armed && <Icon name="more" size="sm" />}
       </button>
 
       {/* On a phone the menus come up from the bottom edge as sheets with

@@ -9,7 +9,7 @@ import { leaseTurn } from '@/db/lease';
 import { mergePreferenceChanges } from '@/lib/mergeChanges';
 import { setMonthLabel, setWeekLabel, type Note, type Snapshot } from '@/domain/types';
 import { defaultSidebarNav } from '@/domain/sidebar';
-import { detectLocale, translate } from '@/i18n';
+import { detectLocale, loadLocale, translate } from '@/i18n';
 import { buildDemoSnapshot } from '@/demo/demoData';
 import { defaultPreferences, hydratePreferences, viewPrefs as readViewPrefs, PREFERENCES_TASK_CONTENT, isSettingsComment, mergeSynced, readSettingsComment, SETTINGS_COMMENT_MARKER, settingsCommentContent, settingsCommentMatches, syncedPreferences, type Preferences } from './prefs';
 import { schedulePersist } from './helpers';
@@ -18,6 +18,9 @@ import { hasOnboarded, markOnboarded } from '@/domain/onboarding';
 import type { Slice, PreferencesSlice } from './types';
 
 export const PREFS_KEY = 'preferences';
+
+/** Local recap testing must not mark an unreleased version as seen on the account. */
+const localRecapPreview = import.meta.env.DEV && import.meta.env.VITE_RECAP_PREVIEW === '1';
 
 export let preferencesWriteTimer: number | null = null;
 
@@ -69,6 +72,7 @@ let writeAgain = false;
 let journalWrites: Promise<void> = Promise.resolve();
 
 function journalPreferenceChange(get: () => AppState, before: Preferences, after: Preferences): void {
+  if (localRecapPreview) return;
   const owner = get().snapshot.user?.id;
   if (!get().connected || get().demo || !owner) return;
   journalWrites = journalWrites.catch(() => undefined).then(() => idb.appendPreferenceChange(owner, before, after));
@@ -86,6 +90,7 @@ export function prefsDirtySince(): number | null {
 }
 
 function markPrefsDirty(base?: Preferences) {
+  if (localRecapPreview) return;
   dirtyGeneration += 1;
   if (dirtySince !== null) return;
   dirtySince = Date.now();
@@ -115,7 +120,7 @@ export function cancelPreferencesWrite() {
 }
 
 export function schedulePreferencesWrite(get: () => AppState) {
-  if (!get().connected || get().demo) return;
+  if (localRecapPreview || !get().connected || get().demo) return;
   markPrefsDirty();
   if (preferencesWriteTimer) window.clearTimeout(preferencesWriteTimer);
   preferencesWriteTimer = window.setTimeout(() => {
@@ -245,6 +250,8 @@ export async function fetchSettingsComments(inbox: string): Promise<Note[] | nul
   }
 }
 
+let localeRequest = 0;
+
 export const createPreferencesSlice: Slice<PreferencesSlice> = (set, get) => ({
   walkthrough: false,
   prefs: defaultPreferences(detectLocale()),
@@ -309,11 +316,16 @@ export const createPreferencesSlice: Slice<PreferencesSlice> = (set, get) => ({
     get().setPrefs({ views });
   },
   setLocale(locale) {
-    get().setPrefs({ locale });
-    document.documentElement.lang = locale;
-    // The demo account is written in the interface language, so switching
-    // language rebuilds it rather than leaving half the screen translated.
-    if (get().demo) set({ snapshot: buildDemoSnapshot(locale) });
+    const request = ++localeRequest;
+    void loadLocale(locale).then(() => {
+      if (request !== localeRequest) return;
+      get().setPrefs({ locale });
+      document.documentElement.lang = locale;
+      // The demo account is written in the interface language.
+      if (get().demo) set({ snapshot: buildDemoSnapshot(locale) });
+    }).catch(() => {
+      // Keep the current language if the optional chunk cannot be loaded.
+    });
   },
   /**
    * Writes the settings to their Inbox comment, creating it the first time.
@@ -326,7 +338,7 @@ export const createPreferencesSlice: Slice<PreferencesSlice> = (set, get) => ({
    * 1.12 gets the comment and loses the task.
    */
   async ensurePreferencesTask(localChange = false) {
-    if (!get().connected || get().demo || tourSnapshotBackup) return;
+    if (localRecapPreview || !get().connected || get().demo || tourSnapshotBackup) return;
     localChange ||= dirtySince !== null;
     /* Already writing: a change made here since would be lost if this call
        simply stopped, and the next sync would read the old settings back. */

@@ -1,3 +1,4 @@
+import { useInputFormatting } from './InputFormatting';
 import {
   createElement, useEffect, useLayoutEffect, useRef, useState,
   type CSSProperties,
@@ -152,6 +153,11 @@ export function TaskNameField({
   const dateFormat = useStore((s) => s.prefs.dateFormat);
   const inputRef = useRef<(HTMLInputElement & HTMLTextAreaElement) | null>(null);
   const mirrorRef = useRef<HTMLDivElement>(null);
+  const formatting = useInputFormatting(inputRef, value, (next) => {
+    const carried = carryRanges(refusals, value, next);
+    if (carried.length !== refusals.length || carried.some((range, at) => range.start !== refusals[at].start)) onRefusals(carried);
+    onChange(next);
+  });
   const [caret, setCaret] = useState(0);
   const [pick, setPick] = useState(0);
 
@@ -375,6 +381,16 @@ export function TaskNameField({
     return () => input.removeEventListener('scroll', sync);
   }, [multiline]);
 
+  /* A wrapping field is given its text here rather than through React's
+     `value`: React also rewrites a textarea's text node on every change, and
+     on a long list that one change restyles thousands of rows behind the
+     field, about 25 ms a letter (#366). Written only when it differs, as React
+     does, so the caret and the undo history stay where they are. */
+  useLayoutEffect(() => {
+    const el = inputRef.current;
+    if (multiline && el && el.value !== value) el.value = value;
+  });
+
   /* A wrapping field is exactly as tall as its text, so the mirror behind it —
      which is the height of the box — cannot end up a line short. */
   useLayoutEffect(() => {
@@ -493,6 +509,7 @@ export function TaskNameField({
         <span>{'\u200b'}</span>
       </div>
 
+      {formatting.toolbar}
       {createElement(multiline ? 'textarea' : 'input', {
         ref: (node: HTMLInputElement & HTMLTextAreaElement) => {
           inputRef.current = node;
@@ -504,9 +521,9 @@ export function TaskNameField({
         'aria-label': ariaLabel,
         autoFocus: autoFocus ?? !multiline,
         rows: multiline ? 1 : undefined,
-        onBlur,
+        onBlur: (event: React.FocusEvent<HTMLInputElement>) => { if (!formatting.linking.current && !formatting.ownsFocus(event.relatedTarget)) onBlur?.(); },
         onFocus,
-        value,
+        value: multiline ? undefined : value,
         onPaste: (e: ClipboardEvent<HTMLInputElement>) => {
           const field = e.currentTarget;
           const text = e.clipboardData.getData('text/plain');
@@ -573,6 +590,7 @@ export function TaskNameField({
         comes back up would open it straight after. */
         onKeyUp: (e: KeyboardEvent<HTMLInputElement>) => { if (e.key !== 'Escape') track(e.currentTarget); },
         onKeyDown: (e: KeyboardEvent<HTMLInputElement>) => {
+          if (formatting.keydown(e)) return;
           /* Cmd+Enter is the sheet's, not the field's: it saves the whole
              thing. Answering it here as well as there submitted the task
              twice — two handlers for one keystroke, and the task arrived in
