@@ -18,8 +18,12 @@ export function useTaskColor(id: string | null | undefined): TaskColor | undefin
  * Returns the full map of task colours from focus preferences.
  */
 export function useTaskColors(): Record<string, TaskColor> {
-  return useStore((state) => state.prefs.focus?.taskColors ?? {});
+  return useStore((state) => state.prefs.focus?.taskColors ?? NO_COLORS);
 }
+
+/* One empty map for every call: a selector that returns a new object each time
+   makes zustand 5 re-render without end. */
+const NO_COLORS: Record<string, TaskColor> = {};
 
 /**
  * Returns an inline style for the task colour, or undefined.
