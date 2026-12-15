@@ -1,5 +1,6 @@
 import '@/focus/fonts';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { format, parseISO } from 'date-fns';
 import { useConfirm } from '@/components/overlays/Confirm';
 import { formatDuration } from '@/domain/estimates';
 import { plainTitle, renderTitle } from '@/domain/markdown';
@@ -44,7 +45,9 @@ export function SidecarPage() {
   const { active, justLogged, lastPlannedMin, start, pause, resume, finish, discard, rate, dismiss } = useFocusStore();
   const nextLengths = continueLengths(prefs.blockLengths, lastPlannedMin);
   const settings = useMemo(() => settingsFor(prefs, focusMode), [prefs, focusMode]);
-  const progress = useMemo(() => todayProgress(entriesForMode(logs, focusMode), settings, new Date(now)), [logs, focusMode, settings, now]);
+  // The page draws every second while a block runs; the day's numbers change with the day.
+  const today = format(new Date(now), 'yyyy-MM-dd');
+  const progress = useMemo(() => todayProgress(entriesForMode(logs, focusMode), settings, parseISO(today)), [logs, focusMode, settings, today]);
 
   const [linked] = useState(linkedBlock);
   const [taskId, setTaskId] = useState<string | null>(linked.taskId);
