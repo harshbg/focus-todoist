@@ -10,6 +10,7 @@ import { settingsFor } from '../domain/settings';
 import { useMode } from '../mode-store';
 import { initialPlanLength } from '../planBlock';
 import { useFocusPreferences, useFocusStore } from '../store';
+import { usePopoverPlace } from './popoverPlace';
 
 /**
  * "Start focus" on a task: pick a length, and the block starts on that task
@@ -30,6 +31,7 @@ export function StartFocus({ task, variant, showIcon = true }: {
   const [anchor, setAnchor] = useState<DOMRect | null>(null);
   const button = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
+  const place = usePopoverPlace(anchor, menu);
 
   useEffect(() => {
     if (!anchor) return;
@@ -89,7 +91,7 @@ export function StartFocus({ task, variant, showIcon = true }: {
         className="popover fx-startmenu"
         role="menu"
         aria-label={t('focus.startFocusOn')}
-        style={{ top: anchor.bottom + 6, left: Math.max(8, Math.min(anchor.left, window.innerWidth - 220)) }}
+        style={place}
       >
         <p className="fx-startmenu-title">{t('focus.startFocusHow')}</p>
         {lengths.map((minutes, index) => <button key={minutes} type="button" role="menuitem"

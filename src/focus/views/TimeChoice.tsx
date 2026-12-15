@@ -1,10 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { EstimateField } from '@/components/EstimateField';
 import { Icon } from '@/components/Icon';
 import { formatDuration } from '@/domain/estimates';
 import { useT } from '@/hooks/useT';
 import { TIME_CHOICES } from '../domain/timeChoice';
+import { usePopoverPlace } from './popoverPlace';
 import './timeChoice.css';
 
 /**
@@ -27,18 +28,9 @@ export function TimeChoice({ minutes, onChange, variant, fallback = null, disabl
   const { t, locale } = useT();
   const [anchor, setAnchor] = useState<DOMRect | null>(null);
   const [custom, setCustom] = useState(false);
-  const [place, setPlace] = useState<{ top: number; left: number } | null>(null);
   const button = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
-
-  // Placed from the menu's own size, before it paints: inside the window, and above the button when there is no room below.
-  useLayoutEffect(() => {
-    if (!anchor || !menu.current) { setPlace(null); return; }
-    const { width, height } = menu.current.getBoundingClientRect();
-    const below = anchor.bottom + 6;
-    const top = below + height > window.innerHeight - 8 && anchor.top - 6 - height >= 8 ? anchor.top - 6 - height : below;
-    setPlace({ top, left: Math.max(8, Math.min(anchor.left, window.innerWidth - 8 - width)) });
-  }, [anchor, custom]);
+  const place = usePopoverPlace(anchor, menu, custom);
   const close = (refocus = false) => {
     setAnchor(null);
     setCustom(false);
@@ -84,7 +76,7 @@ export function TimeChoice({ minutes, onChange, variant, fallback = null, disabl
     {face}
     {anchor && createPortal(
       <div ref={menu} className="tc-menu" role="menu" aria-label={name}
-        style={place ?? { top: anchor.bottom + 6, left: anchor.left, visibility: 'hidden' }}>
+        style={place}>
         <div className="tc-choices">
           {TIME_CHOICES.map((choice) => <button key={choice} type="button" role="menuitemradio" aria-checked={minutes === choice}
             className="chip" aria-pressed={minutes === choice} onClick={() => pick(choice)}>{formatDuration(choice, locale)}</button>)}

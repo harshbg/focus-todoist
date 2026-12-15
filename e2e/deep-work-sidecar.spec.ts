@@ -38,6 +38,21 @@ test('the sidecar picks a task, runs it, fills a tall window, and Escape saves i
   await expect(page.locator('.fx-sc-card--done')).toContainText('Block logged');
 });
 
+test('the Start focus menu of the lowest row opens above it, inside the window', async ({ focusDemo: page }) => {
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await go(page, '#/week');
+  const bottoms = await rows(page).evaluateAll((all) => all.map((row) => row.getBoundingClientRect().bottom));
+  const lowest = rows(page).nth(bottoms.findLastIndex((bottom) => bottom < 600));
+  await lowest.hover();
+  const button = lowest.getByRole('button', { name: 'Start focus' });
+  await button.click();
+  const menu = page.getByRole('menu', { name: 'Start focus' });
+  await expect(menu).toBeVisible();
+  const box = (await menu.boundingBox())!;
+  expect(box.y + box.height).toBeLessThanOrEqual(600);
+  expect(box.y + box.height).toBeLessThanOrEqual((await button.boundingBox())!.y);
+});
+
 test('Start focus on a task row asks how long, starts the block and opens the sidecar on it', async ({ focusDemo: page }) => {
   await go(page, '#/week');
   const first = rows(page).first();
