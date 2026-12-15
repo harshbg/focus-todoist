@@ -104,6 +104,25 @@ test('a paused block holds its time, and a break only ends', async ({ focusDemo:
   await expect(page.locator('.fv-bar--idle')).toBeVisible();
 });
 
+test('while a block runs, the brick being laid blinks with no animation running in the scene', async ({ focusDemo: page }) => {
+  await go(page, '#/focus');
+  await pickFirstTask(page);
+  await page$(page).start.click();
+  await minutesPass(page, 1);
+
+  // Every brick being laid blinks, all together, twice a second.
+  const lit = () => page.locator('.px-filling').evaluateAll((all) => all.map((el) => el.classList.contains('is-lit')));
+  const now = await lit();
+  expect(now.length).toBeGreaterThan(0);
+  expect(new Set(now).size).toBe(1);
+  await page.clock.runFor(500);
+  await expect.poll(lit).toEqual(now.map((on) => !on));
+
+  // A CSS animation in the scene is restyled on every frame for as long as the block runs.
+  const running = await page.locator('.fv-scene').evaluate((scene) => scene.getAnimations({ subtree: true }).length);
+  expect(running).toBe(0);
+});
+
 test('a block that runs to its end is logged at its full length and offers the same length again', async ({ focusDemo: page }) => {
   await go(page, '#/focus');
   const { bar, start } = page$(page);

@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { CLOUD, PALETTE } from './sprites';
 import { bricksLaid, pyramidBricks } from './layout';
 import { PixelSprite } from './PixelSprite';
+import { FillingRect } from './FillingRect';
 import { Fireworks } from './Fireworks';
 import { QuestPips } from './QuestPips';
 import './pixel.css';
@@ -94,7 +95,8 @@ function GrowingTree({ x, groundY, cell, progress }: { x: number; groundY: numbe
       const cx = x + c.col * cell - cell / 2;
       const cy = groundY - (c.row + 1) * cell;
       if (index >= laid) {
-        return <rect key={index} className={index === laid && progress > 0 && progress < 1 ? 'px-filling' : undefined} x={cx + 0.3} y={cy + 0.3} width={cell - 0.6} height={cell - 0.6}
+        const Ghost = index === laid && progress > 0 && progress < 1 ? FillingRect : 'rect';
+        return <Ghost key={index} x={cx + 0.3} y={cy + 0.3} width={cell - 0.6} height={cell - 0.6}
           fill="var(--px-ghost-fill, rgba(255,255,255,.28))" stroke="var(--px-ghost-line, rgba(30,42,54,.22))" strokeWidth={0.4} />;
       }
       const [face, hi, lo] = c.trunk
@@ -243,11 +245,12 @@ export function FocusScene({
           transform={`translate(${pyramidLeft}, ${pyramidTop}) scale(${scaleX}, ${scaleY})`}
         >
           {/* Bricks still to lay wait as faint outlines, so the whole pyramid is in view from the start. */}
-          {ALL_BRICKS.slice(laidCount).map((b, index) => (
-            <rect key={`ghost-${b.col}-${b.row}`} className={index === 0 && progress > 0 && progress < 1 ? 'px-ghost-brick px-filling' : 'px-ghost-brick'}
+          {ALL_BRICKS.slice(laidCount).map((b, index) => {
+            const Ghost = index === 0 && progress > 0 && progress < 1 ? FillingRect : 'rect';
+            return <Ghost key={`ghost-${b.col}-${b.row}`} className="px-ghost-brick"
               x={b.col * BRICK_W + 1} y={(PYRAMID_ROWS - 1 - b.row) * BRICK_H + 1} width={BRICK_W - 2} height={BRICK_H - 2}
-              fill="var(--px-ghost-fill, rgba(255,255,255,.28))" stroke="var(--px-ghost-line, rgba(30,42,54,.28))" strokeWidth={0.8} />
-          ))}
+              fill="var(--px-ghost-fill, rgba(255,255,255,.28))" stroke="var(--px-ghost-line, rgba(30,42,54,.28))" strokeWidth={0.8} />;
+          })}
           {visibleBricks.map((b) => (
             <Brick
               key={`${b.col}-${b.row}`}

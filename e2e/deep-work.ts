@@ -43,7 +43,12 @@ async function openDemo(page: Page, mode: 'personal' | 'work'): Promise<string[]
   return errors;
 }
 
-/** Moves the fake clock on; the page's timers fire as they would have. */
+/**
+ * Moves the fake clock on in one jump, as a laptop waking from sleep does:
+ * each timer that came due fires once. The app works its times out from
+ * timestamps, so a jump must show the same as every second ticking by, and
+ * it keeps a block of an hour from replaying thousands of timer callbacks.
+ */
 export async function minutesPass(page: Page, minutes: number): Promise<void> {
-  await page.clock.runFor(minutes * 60_000);
+  await page.clock.fastForward(minutes * 60_000);
 }
