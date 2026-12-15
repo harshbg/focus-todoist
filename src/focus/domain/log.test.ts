@@ -59,12 +59,17 @@ describe('the focus log', () => {
     expect(readLogComment(content)).toEqual({ week: '2026-W43', part: 1, entries: [personalRow, workRow] });
   });
 
-  it('reads a row a later version wrote with more columns, so rewriting the week keeps it', () => {
+  it('reads a row a later version wrote with more columns, and writes them back as they came', () => {
     const later = entry(startAt(2026, 10, 21, 14), { mode: 'personal' });
-    const content = `${logHeader('2026-W43', 1)}\n\n${JSON.stringify({ v: 1, e: [
-      [later.start, later.minutes, later.taskId, later.title, later.lane, later.rating, 't', 'p', 12, { future: true }],
-    ] })}`;
-    expect(readLogComment(content)?.entries).toEqual([later]);
+    const row = [later.start, later.minutes, later.taskId, later.title, later.lane, later.rating, 't', 'p', 12, { future: true }];
+    const content = `${logHeader('2026-W43', 1)}\n\n${JSON.stringify({ v: 1, e: [row] })}`;
+    const [read] = readLogComment(content)!.entries;
+    expect(read).toEqual({ ...later, extra: [12, { future: true }] });
+    // Rated here, then written again: the later columns stay after this version's own.
+    const [rewritten] = writeLogComments('2026-W43', [{ ...read, rating: 5 }]);
+    expect(JSON.parse(rewritten.slice(rewritten.indexOf('\n\n') + 2)).e).toEqual([[...row.slice(0, 5), 5, ...row.slice(6)]]);
+    // A row this version writes itself has none.
+    expect(readLogComment(writeLogComments('2026-W43', [later])[0])!.entries[0]).not.toHaveProperty('extra');
   });
 
   it('cuts long titles to 120 characters including the ellipsis', () => {

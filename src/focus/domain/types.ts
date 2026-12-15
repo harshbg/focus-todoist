@@ -27,6 +27,12 @@ export interface FocusEntry {
   lane: string | null;
   rating: FocusRating | null;
   source: FocusSource;
+  /**
+   * Columns after the eighth that a later version of the app wrote, kept as
+   * they came so that a rewrite by this version leaves them in place. Absent
+   * on every row this version writes itself.
+   */
+  extra?: unknown[];
 }
 
 export type ExemptKind = 'pto' | 'holiday';

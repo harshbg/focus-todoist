@@ -22,15 +22,15 @@ export const LOG_COMMENT_LIMIT = 12000;
 /** Longest title kept in an entry; longer ones are cut, ending with "…". */
 export const LOG_TITLE_LIMIT = 120;
 
-type CompactEntry = [string, number, string | null, string, string | null, number | null, 't' | 'm', ('w' | 'p')?];
+type CompactEntry = [string, number, string | null, string, string | null, number | null, 't' | 'm', ('w' | 'p')?, ...unknown[]];
 
 const headerPattern = /^Focus log · (\d{4}-W\d{2}) · part ([1-9]\d*) \(edited by the app, please leave as is\)$/;
 
 /**
  * A row this version can read. Columns after the eighth are left for a later
- * version to add: a row that has them still reads here, without them, rather
- * than being skipped, since a skipped row is gone from the week the next time
- * this version writes it.
+ * version to add: a row that has them still reads here, and keeps them (as
+ * `extra`) when this version writes the week again, rather than being skipped,
+ * since a skipped row is gone from the week the next time this version writes it.
  */
 function isCompactEntry(value: unknown): value is CompactEntry {
   if (!Array.isArray(value) || value.length < 7) return false;
@@ -51,7 +51,8 @@ function compactEntry(entry: FocusEntry): CompactEntry {
   const title = entry.title.length > LOG_TITLE_LIMIT
     ? `${entry.title.slice(0, LOG_TITLE_LIMIT - 1)}…`
     : entry.title;
-  return [entry.start, entry.minutes, entry.taskId, title, entry.lane, entry.rating, entry.source === 'timed' ? 't' : 'm', entry.mode === 'work' ? 'w' : 'p'];
+  return [entry.start, entry.minutes, entry.taskId, title, entry.lane, entry.rating, entry.source === 'timed' ? 't' : 'm', entry.mode === 'work' ? 'w' : 'p',
+    ...(entry.extra ?? [])];
 }
 
 function commentContent(week: string, part: number, entries: CompactEntry[]): string {
@@ -94,6 +95,7 @@ export function readLogComment(content: string): { week: string; part: number; e
     rating: row[5] as FocusEntry['rating'], source: row[6] === 't' ? 'timed' : 'manual',
     // Rows written before Work/Personal existed were deep work, so they read as Work.
     mode: row[7] === 'p' ? 'personal' : 'work',
+    ...(row.length > 8 ? { extra: row.slice(8) } : {}),
   }));
   return { week: match[1], part: Number(match[2]), entries };
 }
