@@ -64,11 +64,25 @@ for (const scheme of ['light', 'dark'] as const) {
     });
 
     test('Progress: the eyebrows read on the page, and its notes are not landmarks', async ({ focusDemo: page }) => {
+      // Two blocks: the first-session trophy is then past its goal of one.
+      await go(page, '#/focus');
+      for (const title of ['Plan the week', 'Read the brief']) {
+        await page.getByRole('button', { name: 'Log past focus' }).click();
+        const dialog = page.getByRole('dialog', { name: 'Log past focus' });
+        await dialog.locator('.fx-field input').fill(title);
+        await dialog.getByLabel('Start time').fill('08:00');
+        await dialog.getByRole('button', { name: 'Save' }).click();
+        await expect(dialog).toHaveCount(0);
+      }
       await go(page, '#/progress');
       const eyebrows = page.locator('.screen.active .fx-section-head .fx-eyebrow');
       await expect(eyebrows.first()).toBeVisible();
       for (const eyebrow of await eyebrows.all()) expect(await contrast(eyebrow)).toBeGreaterThanOrEqual(4.5);
       await expect(page.locator('.screen.active section aside')).toHaveCount(0);
+      // A trophy past its goal reads as full, never above its maximum.
+      for (const bar of await page.locator('.screen.active [role="progressbar"]').all()) {
+        expect(Number(await bar.getAttribute('aria-valuenow'))).toBeLessThanOrEqual(Number(await bar.getAttribute('aria-valuemax')));
+      }
     });
 
     test('the sidecar after a block: its labels read on the card', async ({ focusDemo: page }) => {

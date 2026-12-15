@@ -184,7 +184,7 @@ export function ProgressView() {
       <div className="pg-trophies">{data.trophies.map((item) => <article className={`pg-trophy${item.unlocked ? ' is-unlocked' : ''}`} key={item.trophy.id}>
         <p className="pg-trophy-tier">{t(tierKeys[item.trophy.tier])} · {item.unlocked ? t('progress.unlocked') : t('progress.toGo', { percent: Math.round((1 - item.progress) * 100) })}</p>
         <h3 className="pg-trophy-title" id={`pg-trophy-${item.trophy.id}`}><TrophyIcon tier={item.trophy.tier} /><TrophyName trophy={item.trophy} /></h3><p className="pg-trophy-blurb">{item.trophy.id === 'bigWeek-2400' ? t('progress.blurb.fortyWeek') : t(blurbKeys[item.trophy.family])}</p>
-        <div className="pg-trophy-bar" role="progressbar" aria-labelledby={`pg-trophy-${item.trophy.id}`} aria-valuenow={item.value} aria-valuemin={0} aria-valuemax={item.trophy.goal}><span style={{ width: `${item.progress * 100}%` }} /></div><p className="pg-trophy-count">{item.trophy.family === 'bigWeek' ? <Duration minutes={item.value} /> : number.format(item.value)} / {item.trophy.family === 'bigWeek' ? <Duration minutes={item.trophy.goal} /> : number.format(item.trophy.goal)}</p>
+        <div className="pg-trophy-bar" role="progressbar" aria-labelledby={`pg-trophy-${item.trophy.id}`} aria-valuenow={Math.min(item.value, item.trophy.goal)} aria-valuemin={0} aria-valuemax={item.trophy.goal}><span style={{ width: `${item.progress * 100}%` }} /></div><p className="pg-trophy-count">{item.trophy.family === 'bigWeek' ? <Duration minutes={item.value} /> : number.format(item.value)} / {item.trophy.family === 'bigWeek' ? <Duration minutes={item.trophy.goal} /> : number.format(item.trophy.goal)}</p>
       </article>)}</div>
     </section>
   </div>;
