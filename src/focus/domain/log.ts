@@ -26,8 +26,14 @@ type CompactEntry = [string, number, string | null, string, string | null, numbe
 
 const headerPattern = /^Focus log · (\d{4}-W\d{2}) · part ([1-9]\d*) \(edited by the app, please leave as is\)$/;
 
+/**
+ * A row this version can read. Columns after the eighth are left for a later
+ * version to add: a row that has them still reads here, without them, rather
+ * than being skipped, since a skipped row is gone from the week the next time
+ * this version writes it.
+ */
 function isCompactEntry(value: unknown): value is CompactEntry {
-  if (!Array.isArray(value) || (value.length !== 7 && value.length !== 8)) return false;
+  if (!Array.isArray(value) || value.length < 7) return false;
   const [start, minutes, taskId, title, lane, rating, source] = value;
   return typeof start === 'string'
     && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(start)

@@ -59,6 +59,14 @@ describe('the focus log', () => {
     expect(readLogComment(content)).toEqual({ week: '2026-W43', part: 1, entries: [personalRow, workRow] });
   });
 
+  it('reads a row a later version wrote with more columns, so rewriting the week keeps it', () => {
+    const later = entry(startAt(2026, 10, 21, 14), { mode: 'personal' });
+    const content = `${logHeader('2026-W43', 1)}\n\n${JSON.stringify({ v: 1, e: [
+      [later.start, later.minutes, later.taskId, later.title, later.lane, later.rating, 't', 'p', 12, { future: true }],
+    ] })}`;
+    expect(readLogComment(content)?.entries).toEqual([later]);
+  });
+
   it('cuts long titles to 120 characters including the ellipsis', () => {
     const [comment] = writeLogComments('2026-W43', [entry(startAt(2026, 10, 20), {
       title: 'A'.repeat(LOG_TITLE_LIMIT + 20),
