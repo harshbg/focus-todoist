@@ -25,6 +25,20 @@ export function plannedStart(item: Item): string | null {
   return date.slice(0, 16);
 }
 
+/** How late a start alert may still come. */
+export const ALERT_LATE_MIN = 10;
+
+/**
+ * Where a check for planned starts looks back from: the previous check, but
+ * no further than ALERT_LATE_MIN. A laptop waking from a night's sleep would
+ * otherwise announce every start it slept through at once; those are in the
+ * planning list instead.
+ */
+export function alertsSince(lastCheck: Date, now: Date): Date {
+  const earliest = addMinutes(now, -ALERT_LATE_MIN);
+  return lastCheck > earliest ? lastCheck : earliest;
+}
+
 /** Tasks whose planned start falls in (from, to]: the ones to announce on this check. */
 export function startsBetween(items: Item[], from: Date, to: Date): Item[] {
   const after = minute(from);

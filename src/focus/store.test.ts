@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { request } from '@/api/client';
 import { emptySnapshot, type Note, type Snapshot } from '@/domain/types';
 import { useStore } from '@/store/store';
 import { entryKey } from './domain/log';
 import { readFocusLog } from './domain/logStore';
 import { signalContent, latestSignal } from './domain/signal';
 import { startBlock } from './domain/timer';
-import { followSignal, loadFocusComments, useFocusStore } from './store';
+import { followApp, followSignal, loadFocusComments, useFocusStore } from './store';
 
 /** The comments Todoist holds on the Inbox, as its REST API returns them. */
 const server: { comments: Note[] } = vi.hoisted(() => ({ comments: [] }));
@@ -188,6 +189,62 @@ describe('focus store', () => {
     expect(apply.mock.calls[0][0]).toMatchObject([{ type: 'note_update', args: { id: 'c1' } }]);
     expect(readFocusLog(useStore.getState().snapshot).map((entry) => entry.minutes)).toEqual([60, 30, 45]);
     server.comments = [];
+    useStore.setState({ ready: false, connected: false });
+  });
+
+  it('stops paging on a repeated cursor, and waits longer after each failed read', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 15, 9));
+    const inbox = {
+      id: 'inbox', name: 'Inbox', color: 'charcoal', parent_id: null,
+      child_order: 1, is_archived: false, is_deleted: false, is_favorite: false, inbox_project: true,
+    };
+    const snapshot: Snapshot = { ...emptySnapshot(), projects: { inbox }, user: { id: 'u', inbox_project_id: 'inbox' } as Snapshot['user'] };
+    const apply = vi.fn(async () => ({}));
+    useStore.setState({ snapshot, apply, ready: true, connected: true, demo: false, syncState: 'idle' });
+    await loadFocusComments();
+
+    // A server that keeps handing back the same cursor (it gives up after 30 pages, so a regression fails instead of hanging).
+    const fetchPage = vi.mocked(request);
+    fetchPage.mockClear();
+    let pages = 0;
+    fetchPage.mockImplementation(async () => ({ results: [], next_cursor: (pages += 1) % 31 === 0 ? null : 'again' }));
+    const syncEnds = async () => {
+      const state = useStore.getState();
+      followApp({ ...state, syncState: 'idle' }, { ...state, syncState: 'syncing' });
+      // Lets a read the sync started run to its end.
+      for (let tick = 0; tick < 50; tick += 1) await Promise.resolve();
+    };
+
+    // The last good read was just now: the next sync leaves it, the one after a minute reads.
+    await syncEnds();
+    expect(fetchPage).toHaveBeenCalledTimes(0);
+    vi.advanceTimersByTime(60_000);
+    await syncEnds();
+    // Page one, then the repeat: two requests, not an endless loop.
+    expect(fetchPage).toHaveBeenCalledTimes(2);
+    fetchPage.mockClear();
+
+    // The polls that follow soon after do not read again.
+    vi.advanceTimersByTime(45_000);
+    await syncEnds();
+    vi.advanceTimersByTime(45_000);
+    await syncEnds();
+    expect(fetchPage).toHaveBeenCalledTimes(0);
+
+    // Once the wait is over it tries again, and the wait after that is longer.
+    vi.advanceTimersByTime(60_000);
+    await syncEnds();
+    expect(fetchPage).toHaveBeenCalledTimes(2);
+    fetchPage.mockClear();
+    vi.advanceTimersByTime(3 * 60_000);
+    await syncEnds();
+    expect(fetchPage).toHaveBeenCalledTimes(0);
+    vi.advanceTimersByTime(60_000);
+    await syncEnds();
+    expect(fetchPage).toHaveBeenCalledTimes(2);
+
+    fetchPage.mockImplementation(async () => ({ results: server.comments, next_cursor: null }));
     useStore.setState({ ready: false, connected: false });
   });
 });

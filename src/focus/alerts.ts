@@ -1,7 +1,7 @@
 import { plainTitle } from '@/domain/markdown';
 import { translate } from '@/i18n';
 import { useStore } from '@/store/store';
-import { startsBetween } from './domain/guidance';
+import { alertsSince, startsBetween } from './domain/guidance';
 
 /** How often planned starts are looked for; alerts can be up to this late. */
 const CHECK_MS = 30_000;
@@ -35,7 +35,7 @@ if (typeof window !== 'undefined') {
   let last = new Date();
   window.setInterval(() => {
     const now = new Date();
-    checkStarts(last, now);
+    checkStarts(alertsSince(last, now), now);
     last = now;
   }, CHECK_MS);
 }

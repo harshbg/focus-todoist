@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { create } from 'zustand';
 import { request } from '@/api/client';
+import { CursorGuard } from '@/api/pagination';
 import type { Note } from '@/domain/types';
 import { useStore } from '@/store/store';
+import type { AppState } from '@/store/types';
 import { mergeFocusComments, planTidy } from './domain/inboxComments';
 import type { LogWrite } from './domain/logStore';
 import { entryKey } from './domain/log';
@@ -187,7 +189,16 @@ async function applyFocusWrite(write: LogWrite): Promise<void> {
 }
 
 let loading: Promise<void> | null = null;
-let loadedAt = 0;
+/** When the next read after a sync may run: pushed out further after each failed read. */
+let nextLoadAt = 0;
+let failedLoads = 0;
+
+/** How often the comments are read again while the app syncs: about every other poll. */
+const RELOAD_AFTER_MS = 60_000;
+/** The longest a failing read waits before the next sync tries again. */
+const MAX_RELOAD_BACKOFF_MS = 15 * 60_000;
+/** The Inbox's own comments are a few per week once tidied; more pages than this is a loop. */
+const MAX_COMMENT_PAGES = 20;
 
 /**
  * The focus log and signal as Todoist holds them now. Todoist's sync leaves
@@ -204,23 +215,29 @@ export function loadFocusComments(): Promise<void> {
     const generation = writeGeneration;
     const found: Note[] = [];
     let cursor: string | undefined;
+    // A cursor that repeats or never ends must not page forever.
+    const guard = new CursorGuard(MAX_COMMENT_PAGES);
     do {
       const page = await request<{ results: Note[]; next_cursor?: string | null }>(
         '/comments', { query: { project_id: inbox, limit: 100, cursor } },
       );
       found.push(...page.results);
+      guard.next(page.next_cursor);
       cursor = page.next_cursor ?? undefined;
     } while (cursor);
+    failedLoads = 0;
+    // A read that overlapped a write is dropped, and the next sync reads again.
     if (generation !== writeGeneration) return;
-    loadedAt = Date.now();
+    nextLoadAt = Date.now() + RELOAD_AFTER_MS;
     useStore.setState((state) => ({ snapshot: mergeFocusComments(state.snapshot, found) }));
     for (const write of planTidy(useStore.getState().snapshot, new Date())) await applyFocusWrite(write);
-  })().catch(() => undefined).finally(() => { loading = null; });
+  })().catch(() => {
+    // Read again on a later sync, waiting longer each time it fails in a row.
+    failedLoads += 1;
+    nextLoadAt = Date.now() + Math.min(RELOAD_AFTER_MS * 2 ** failedLoads, MAX_RELOAD_BACKOFF_MS);
+  }).finally(() => { loading = null; });
   return loading;
 }
-
-/** How often the comments are read again while the app syncs: about every other poll. */
-const RELOAD_AFTER_MS = 60_000;
 
 export const useFocusStore = create<FocusStore>()((set, get) => ({
   active: typeof window === 'undefined' ? null : storedActive(),
@@ -306,6 +323,17 @@ export const useFocusStore = create<FocusStore>()((set, get) => ({
   },
 }));
 
+/** What a change in the app's state sets off here. Exported for its test. */
+export function followApp(state: AppState, previous: AppState): void {
+  // A sync just ended (or the account just arrived): read the focus comments it left out.
+  const synced = previous.syncState === 'syncing' && state.syncState !== 'syncing';
+  const arrived = state.ready && state.connected && !(previous.ready && previous.connected);
+  if (arrived || (synced && Date.now() >= nextLoadAt)) void loadFocusComments();
+  // The signal is a comment: only a change to the comments can bring a new one.
+  if (arrived || state.snapshot.notes !== previous.snapshot.notes) followSignal();
+  finishExpired();
+}
+
 function finishExpired(): void {
   const app = useStore.getState();
   const active = useFocusStore.getState().active;
@@ -340,14 +368,7 @@ if (typeof window !== 'undefined') {
       // The storage event still shares the timer when a channel cannot listen.
     }
   }
-  useStore.subscribe((state, previous) => {
-    // A sync just ended (or the account just arrived): read the focus comments it left out.
-    const synced = previous.syncState === 'syncing' && state.syncState !== 'syncing';
-    const arrived = state.ready && state.connected && !(previous.ready && previous.connected);
-    if (arrived || (synced && Date.now() - loadedAt > RELOAD_AFTER_MS)) void loadFocusComments();
-    followSignal();
-    finishExpired();
-  });
+  useStore.subscribe(followApp);
   void loadFocusComments();
   // The blocker extension, when installed, hears about blocks from here (blocker.ts).
   void import('./blocker').then(({ initBlocker }) => initBlocker());

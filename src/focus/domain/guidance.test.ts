@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Item } from '@/domain/types';
-import { missedBlock, plannedStart, startsBetween, weeklyInsight } from './guidance';
+import { alertsSince, missedBlock, plannedStart, startsBetween, weeklyInsight } from './guidance';
 import type { FocusEntry } from './types';
 
 const task = (id: string, date: string | null): Item => ({
@@ -21,6 +21,16 @@ describe('gentle guidance', () => {
   it('announces starts after the last check, up to now', () => {
     const items = [task('early', '2026-10-20T09:00:00'), task('now', '2026-10-20T09:05:00'), task('later', '2026-10-20T09:06:00')];
     expect(startsBetween(items, new Date(2026, 9, 20, 9, 0), new Date(2026, 9, 20, 9, 5)).map((item) => item.id)).toEqual(['now']);
+  });
+
+  it('announces nothing from long ago after the laptop wakes up', () => {
+    const items = [task('overnight', '2026-10-20T03:00:00'), task('just now', '2026-10-20T07:55:00')];
+    const slept = new Date(2026, 9, 19, 23, 0);
+    const woke = new Date(2026, 9, 20, 8, 0);
+    expect(alertsSince(slept, woke)).toEqual(new Date(2026, 9, 20, 7, 50));
+    expect(startsBetween(items, alertsSince(slept, woke), woke).map((item) => item.id)).toEqual(['just now']);
+    // An ordinary check looks back to the previous one.
+    expect(alertsSince(new Date(2026, 9, 20, 7, 59, 30), woke)).toEqual(new Date(2026, 9, 20, 7, 59, 30));
   });
 
   it('offers a return for the latest planned block of today that never started', () => {
