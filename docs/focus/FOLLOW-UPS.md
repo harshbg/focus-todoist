@@ -32,21 +32,21 @@ Todoist account, or belongs upstream. Pick one up as its own change.
 
 ## Small
 
-5. **Work project checkboxes all read "Work".** In Settings → Work & Personal,
-   a screen reader hears "Work, checkbox" for every project. Name each one with
-   its project (a new string in `en.ts` and `fr.ts`).
-6. **The blocker's host permission.** `<all_urls>` is what lets the extension
+5. **The blocker's host permission.** `<all_urls>` is what lets the extension
    block any site the user lists, and the store reviews it slowly. Optional host
    permissions, asked for from the popup when the list changes, would narrow it,
    at the cost of one more click.
 
 ## Upstream's, to report there
 
-7. **A flaky test under load.** In `e2e/fixes-1.14.spec.ts`, the Move menu
+6. **Flaky tests under load.** In `e2e/fixes-1.14.spec.ts`, the Move menu
    (⇧⌘M, and the selection test at line 78) sometimes does not open when the
-   whole suite runs; alone it passes every time (66 runs). A trace from a
-   failing full run would show why.
-8. **Accessibility in the task rows** (axe, light and dark): a row is a
+   whole suite runs; alone it passes nearly every time. Two more fail now and
+   then on upstream's own code too: `hotfix-pomodoro.spec.ts:3` (two tabs; 1 in
+   9 on main) and `release-1.19.spec.ts:310` (Shift+K). Each waits 5 seconds for
+   something a busy machine draws later. A trace from a failing run would show
+   whether a longer wait or a real fix is due.
+7. **Accessibility in the task rows** (axe, light and dark): a row is a
    `role="button"` with buttons inside it (`nested-interactive`); the project
    name in a row is 4.2:1 against the 4.5:1 small text needs; the count and
    time in the Late and Quick group headers are about 4.0:1.
