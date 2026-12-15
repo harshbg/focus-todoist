@@ -101,6 +101,27 @@ test('on a phone the panel is the usual row of chips, with priority as one chip'
   expect(menu!.y + menu!.height).toBeLessThanOrEqual(860);
 });
 
+test('on a phone, the calendar choices open whole and inside the screen', async ({ focusDemo: page }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await go(page, '#/inbox');
+  await page.getByRole('button', { name: 'Add task' }).last().click();
+  const box = page.locator('.composerbox');
+  // A time of day lets a block go to a calendar.
+  await box.locator('.composer-name').fill('Call the bank today at 3pm');
+  const chip = box.getByRole('button', { name: '+ Calendar' });
+  await expect(chip).toBeEnabled();
+  await chip.click();
+  const choices = page.getByRole('dialog', { name: 'Add to calendar' });
+  for (const name of ['Google Calendar', 'Outlook.com', 'Outlook (work or school)']) {
+    await expect(choices.getByRole('checkbox', { name })).toBeInViewport({ ratio: 1 });
+  }
+  const area = (await choices.boundingBox())!;
+  expect(area.x + area.width).toBeLessThanOrEqual(390);
+  expect(area.y + area.height).toBeLessThanOrEqual(664);
+  await choices.getByRole('checkbox', { name: 'Google Calendar' }).check();
+  await expect(box.locator('.fx-calchip')).toHaveText('Google');
+});
+
 test('in Work mode, subtasks of a task added to the Inbox are Work too', async ({ workDemo: page }) => {
   await go(page, '#/inbox');
   const box = await openComposer(page);
