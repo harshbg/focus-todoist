@@ -85,6 +85,15 @@ for (const scheme of ['light', 'dark'] as const) {
       }
     });
 
+    test('Settings: each Work checkbox names its project', async ({ focusDemo: page }) => {
+      await go(page, '#/settings');
+      const boxes = page.locator('#modes .mode-project-check input[type="checkbox"]');
+      await expect(boxes.first()).toBeAttached();
+      const names = await boxes.evaluateAll((all) => all.map((box) => box.getAttribute('aria-label') ?? ''));
+      expect(names.every((name) => /: Work$/.test(name) && name.length > ': Work'.length)).toBe(true);
+      expect(new Set(names).size).toBe(names.length);
+    });
+
     test('the sidecar after a block: its labels read on the card', async ({ focusDemo: page }) => {
       await logASidecarBlock(page);
       for (const label of [page.locator('.fx-sc-eyebrow'), page.locator('.fx-sc-card--done .fx-sc-kicker').first(), page.locator('.fx-sc-card--done .fx-sc-type').first()]) {

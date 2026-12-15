@@ -1211,6 +1211,7 @@ export const fr: Record<TranslationKey, string> = {
   'settings.recaps': 'Récaps',
   'settings.about': 'À propos',
   'settings.modeWorkProjects': 'Projets professionnels',
+  'settings.modeWorkFor': '{project} : Travail',
   'settings.modeWorkProjectsHint': 'Projets inclus dans le mode Travail. Les sous-projets imbriqués suivent leur parent.',
   'settings.modeBuiltInWorkHint': 'Les projets nommés Work sont toujours inclus dans le mode Travail.',
   'settings.modeNoProjects': 'Aucun projet de premier niveau trouvé.',

@@ -1209,6 +1209,7 @@ export const en = {
   'settings.recaps': 'Recaps',
   'settings.about': 'About',
   'settings.modeWorkProjects': 'Work projects',
+  'settings.modeWorkFor': '{project}: Work',
   'settings.modeWorkProjectsHint': 'Projects included in Work mode. Nested sub-projects follow their parent.',
   'settings.modeBuiltInWorkHint': 'Projects named Work are always included in Work mode.',
   'settings.modeNoProjects': 'No top-level projects found.',
