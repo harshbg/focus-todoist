@@ -92,6 +92,13 @@ test('on a phone the panel is the usual row of chips, with priority as one chip'
   await expect(box.locator('.cx-panel .proplabel').first()).toBeHidden();
   await expect(box.getByRole('radiogroup', { name: 'Priority' })).toHaveCount(0);
   await expect(box.locator('.cx-panel .chipface').first()).toBeVisible();
+
+  // The time menu stays inside the screen, however near the edge its chip sits.
+  await box.locator('.cx-panel button.chipface[aria-haspopup="menu"]').filter({ has: page.locator('.fselect-value') }).first().click();
+  const menu = await page.locator('.tc-menu').boundingBox();
+  expect(menu!.x).toBeGreaterThanOrEqual(0);
+  expect(menu!.x + menu!.width).toBeLessThanOrEqual(400);
+  expect(menu!.y + menu!.height).toBeLessThanOrEqual(860);
 });
 
 test('in Work mode, subtasks of a task added to the Inbox are Work too', async ({ workDemo: page }) => {
