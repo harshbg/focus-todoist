@@ -24,6 +24,16 @@ describe('daily and weekly totals', () => {
     expect([...weekTotals(entries)]).toEqual([['2026-W53', 90]]);
   });
 
+  it('keeps the week across New Year: 2026 ends in a week 53', () => {
+    const entries = [entry('2026-12-28T09:00', 120), entry('2027-01-02T10:00', 60), entry('2027-01-04T09:00', 45)];
+    // Saturday 2 January 2027 is still in the week that began on Monday 28 December.
+    expect(weeklyTemple(entries, settings, new Date(2027, 0, 2, 12))).toMatchObject({ minutes: 180, blocks: 3 });
+    expect(weeklyTemple(entries, settings, new Date(2027, 0, 4, 12))).toMatchObject({ minutes: 45, blocks: 0 });
+    // A run of workdays carries over the holiday weekend.
+    const days = ['2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-04'].map((day) => entry(`${day}T09:00`, 60));
+    expect(focusRun(days, settings, new Date(2027, 0, 4, 18)).current).toBe(5);
+  });
+
   it('lights each pip at its exact quarter and caps progress', () => {
     for (const [minutes, pips] of [
       [59, [false, false, false, false]],
