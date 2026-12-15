@@ -149,6 +149,30 @@ test('Log past focus adds a block to Recent through the app\'s own dialog', asyn
   await expect(recent.first()).toContainText('45 min');
 });
 
+test('Log past focus takes a block that has started, of a day at most', async ({ focusDemo: page }) => {
+  // The fake clock reads 21 October 2026, 09:00.
+  await go(page, '#/focus');
+  await page.getByRole('button', { name: 'Log past focus' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Log past focus' });
+  await dialog.locator('.fx-field input').fill('Review the contract');
+  const save = dialog.getByRole('button', { name: 'Save' });
+  await expect(save).toBeEnabled();
+
+  await dialog.getByLabel('Date').fill('2026-10-22');
+  await expect(save).toBeDisabled();
+  await dialog.getByLabel('Date').fill('2026-10-21');
+  await dialog.getByLabel('Start time').fill('10:30');
+  await expect(save).toBeDisabled();
+  await dialog.getByLabel('Start time').fill('08:00');
+  await expect(save).toBeEnabled();
+
+  await dialog.getByLabel('Minutes').fill('1441');
+  await expect(save).toBeDisabled();
+  await dialog.getByLabel('Minutes').fill('90');
+  await save.click();
+  await expect(page.locator('.fv-log-row').first()).toContainText('Review the contract');
+});
+
 test('the Progress page opens', async ({ focusDemo: page }) => {
   await go(page, '#/progress');
   await expect(page.locator('.screen.active')).toContainText(/Progress/);

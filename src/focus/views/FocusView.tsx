@@ -37,6 +37,9 @@ import './focusPage.css';
 
 const QUEUE_KEY = 'tde.focus.queue';
 
+/** The longest block "Log past focus" takes: a day. */
+const MAX_LOGGED_MINUTES = 24 * 60;
+
 function readQueue(): string[] {
   try {
     const value: unknown = JSON.parse(window.localStorage.getItem(QUEUE_KEY) ?? '[]');
@@ -81,7 +84,10 @@ function ManualDialog({ items, lanes, focusMode, onClose, onSave }: ManualDialog
   const [time, setTime] = useState(format(new Date(), 'HH:mm'));
   const [minutes, setMinutes] = useState(30);
   const [saving, setSaving] = useState(false);
-  const valid = Boolean(title.trim() && date && time && minutes >= 1);
+  // A past block: it started no later than now, and lasted at most a day. A typed date gets past the field's max.
+  const startsBy = format(new Date(), "yyyy-MM-dd'T'HH:mm");
+  const valid = Boolean(title.trim() && date && time && `${date}T${time}` <= startsBy
+    && Number.isFinite(minutes) && minutes >= 1 && minutes <= MAX_LOGGED_MINUTES);
   const save = () => {
     if (!valid || saving) return;
     setSaving(true);
@@ -105,7 +111,7 @@ function ManualDialog({ items, lanes, focusMode, onClose, onSave }: ManualDialog
         <label className="formfield"><span className="fieldlabel">{t('focus.startTime')}</span>
           <input className="textfield" required type="time" value={time} onChange={(event) => setTime(event.target.value)} /></label>
         <label className="formfield"><span className="fieldlabel">{t('focus.minutesLabel')}</span>
-          <input className="textfield" required type="number" min="1" value={minutes} onChange={(event) => setMinutes(Number(event.target.value))} /></label>
+          <input className="textfield" required type="number" min="1" max={MAX_LOGGED_MINUTES} value={minutes} onChange={(event) => setMinutes(Number(event.target.value))} /></label>
       </div>
       {lanes.length > 0 && <div className="formfield"><span className="fieldlabel">{t('focus.lane')}</span>
         <div className="chiprow">{lanes.map((name) => <button key={name} type="button" className="chip" aria-pressed={lane === name}
@@ -165,11 +171,15 @@ export function FocusView({ onOpen }: { onOpen: (id: string) => void }) {
 
   const modeEntries = useMemo(() => entriesForMode(logs, focusMode), [logs, focusMode]);
   const settings = useMemo(() => settingsFor(prefs, focusMode), [prefs, focusMode]);
-  const progress = useMemo(() => todayProgress(modeEntries, settings, new Date(now)), [modeEntries, settings, now]);
+  /* The page draws every second while a block runs. The day's numbers change
+     with the day, and the queue when a timed task's start goes by, so they are
+     worked out again only then: the queue reads every task in the account. */
   const today = format(new Date(now), 'yyyy-MM-dd');
-  const blocksToday = modeEntries.filter((entry) => entry.start.startsWith(today)).length;
+  const minute = Math.floor(now / 60_000);
+  const progress = useMemo(() => todayProgress(modeEntries, settings, parseISO(today)), [modeEntries, settings, today]);
+  const blocksToday = useMemo(() => modeEntries.filter((entry) => entry.start.startsWith(today)).length, [modeEntries, today]);
   const selected = items.find((item) => item.id === selectedId) ?? null;
-  const queue = useMemo(() => focusQueue(items, pinned, new Date(now), showQuickGroup), [items, pinned, now, showQuickGroup]);
+  const queue = useMemo(() => focusQueue(items, pinned, new Date(minute * 60_000), showQuickGroup), [items, pinned, minute, showQuickGroup]);
   const recent = useMemo(() => [...modeEntries].sort((a, b) => b.start.localeCompare(a.start)).slice(0, 12), [modeEntries]);
   const laneOf = (item: Item) => settings.lanes.find((name) => item.labels.some((label) => label.toLowerCase() === name.toLowerCase())) ?? null;
   const chosenLane = lane && settings.lanes.some((name) => name.toLowerCase() === lane.toLowerCase()) ? lane : null;
