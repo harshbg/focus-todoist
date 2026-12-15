@@ -36,10 +36,11 @@ export function workProjectIds(snapshot: Snapshot, marked: readonly string[]): S
   return ids;
 }
 
+const hasWorkLabel = (item: Item): boolean => item.labels.some((label) => label.trim().toLowerCase() === WORK_LABEL);
+
 /** A task's mode: Work when its project is a Work project or it carries the work label; else Personal. */
 export function itemMode(item: Item, workProjects: ReadonlySet<string>): Mode {
-  return workProjects.has(item.project_id) || item.labels.some((label) => label.trim().toLowerCase() === WORK_LABEL)
-    ? 'work' : 'personal';
+  return workProjects.has(item.project_id) || hasWorkLabel(item) ? 'work' : 'personal';
 }
 
 /**
@@ -48,12 +49,20 @@ export function itemMode(item: Item, workProjects: ReadonlySet<string>): Mode {
  * at least one open Work-labelled task. The Inbox shows in both.
  */
 export function projectModes(project: Project, workProjects: ReadonlySet<string>, items: readonly Item[]): ReadonlySet<Mode> {
+  return modesOf(project, workProjects, projectsWithWorkTasks(items));
+}
+
+/** The projects holding at least one open task with the work label, found in one pass over the tasks. */
+function projectsWithWorkTasks(items: readonly Item[]): Set<string> {
+  const ids = new Set<string>();
+  for (const item of items) if (!item.checked && !item.is_deleted && hasWorkLabel(item)) ids.add(item.project_id);
+  return ids;
+}
+
+function modesOf(project: Project, workProjects: ReadonlySet<string>, withWorkTasks: ReadonlySet<string>): ReadonlySet<Mode> {
   if (project.inbox_project) return new Set<Mode>(['work', 'personal']);
   if (workProjects.has(project.id)) return new Set<Mode>(['work']);
-  const modes = new Set<Mode>(['personal']);
-  if (items.some((item) => item.project_id === project.id && !item.checked && !item.is_deleted
-    && item.labels.some((label) => label.trim().toLowerCase() === WORK_LABEL))) modes.add('work');
-  return modes;
+  return new Set<Mode>(withWorkTasks.has(project.id) ? ['personal', 'work'] : ['personal']);
 }
 
 /**
@@ -77,9 +86,10 @@ export function scopeItems(items: Record<string, Item>, mode: Mode, workProjects
 /** The snapshot as `mode` sees it: items scoped, projects limited to those shown in that mode (sections follow their project). */
 export function scopeSnapshot(snapshot: Snapshot, mode: Mode, marked: readonly string[]): Snapshot {
   const workProjects = workProjectIds(snapshot, marked);
-  const allItems = Object.values(snapshot.items);
+  // One pass over the tasks for every project, not one per project: it runs on each change to the account.
+  const withWorkTasks = projectsWithWorkTasks(Object.values(snapshot.items));
   const projects = Object.fromEntries(Object.entries(snapshot.projects).filter(([, project]) =>
-    !project.is_deleted && !project.is_archived && projectModes(project, workProjects, allItems).has(mode)));
+    !project.is_deleted && !project.is_archived && modesOf(project, workProjects, withWorkTasks).has(mode)));
   return {
     ...snapshot,
     items: scopeItems(snapshot.items, mode, workProjects),
