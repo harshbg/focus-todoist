@@ -41,6 +41,19 @@ describe('canPlanBlock', () => {
     expect(canPlanBlock(task, '   ', 60)).toBe(false);
   });
 
+  it('refuses a start before the current minute, when told the time', () => {
+    const task = item({ id: 'task-1' });
+    const now = new Date(2026, 9, 28, 14, 30, 40);
+    expect(canPlanBlock(task, '2026-10-28T14:30', 60, now)).toBe(true);
+    expect(canPlanBlock(task, '2026-10-28T16:00', 60, now)).toBe(true);
+    expect(canPlanBlock(task, '2026-10-28T14:29', 60, now)).toBe(false);
+    expect(canPlanBlock(task, '2025-10-28T16:00', 60, now)).toBe(false);
+    // A task's own due time in UTC is read as the moment it is.
+    const inAMinute = new Date(now.getTime() + 60_000);
+    expect(canPlanBlock(task, inAMinute.toISOString(), 60, now)).toBe(true);
+    expect(canPlanBlock(task, new Date(now.getTime() - 120_000).toISOString(), 60, now)).toBe(false);
+  });
+
   it('refuses zero, negative, or non-finite minutes when minutes are provided', () => {
     const task = item({ id: 'task-1' });
     expect(canPlanBlock(task, '2026-10-28T14:00', 0)).toBe(false);

@@ -32,7 +32,7 @@ export function PlanDialog({ task, onClose }: PlanDialogProps) {
   const calendars = prefs.calendars;
 
   const recurring = Boolean(task.due?.is_recurring);
-  const canSchedule = canPlanBlock(task, when, length) && !saving;
+  const canSchedule = canPlanBlock(task, when, length, new Date()) && !saving;
 
 
   const handleSchedule = async () => {

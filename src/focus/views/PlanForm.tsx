@@ -35,7 +35,7 @@ export function PlanForm({ items, task: propTask, lengths: propLengths, onSchedu
   const task = propTask ?? (items ? items.find((item) => item.id === taskId) ?? null : null);
   // A recurring task's date is its rule; overwriting it would end the series.
   const recurring = Boolean(task?.due?.is_recurring);
-  const canSchedule = canPlanBlock(task, when, length) && !saving;
+  const canSchedule = canPlanBlock(task, when, length, new Date()) && !saving;
 
 
   const handleSchedule = async () => {

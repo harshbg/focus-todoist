@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
+import { parseISO, startOfMinute } from 'date-fns';
 import { useStore } from '@/store/store';
 import { plainTitle } from '@/domain/markdown';
 import { durationMinutes, readEstimate } from '@/domain/estimates';
@@ -21,15 +22,22 @@ export function normalizeStartDateTime(start: string): string {
 /**
  * Determines whether a task can have a focus block planned on it.
  * Refuses null tasks, recurring tasks (which would overwrite their repeat rule),
- * and dates that lack a specific time of day.
+ * dates that lack a specific time of day, and, given `now`, a start before the
+ * current minute: a date field's min only guides its picker, and a typed past
+ * date would make the task overdue at once.
  */
-export function canPlanBlock(task: Item | null, start: string, minutes?: number): boolean {
+export function canPlanBlock(task: Item | null, start: string, minutes?: number, now?: Date): boolean {
   if (!task) return false;
   if (task.due?.is_recurring) return false;
   const trimmed = start.trim();
   if (!trimmed || !trimmed.includes('T')) return false;
   if (minutes !== undefined && (!Number.isFinite(minutes) || minutes <= 0)) {
     return false;
+  }
+  if (now) {
+    // Parsed, not compared as text: a task's own due time can be in UTC (…Z).
+    const at = parseISO(trimmed);
+    if (Number.isNaN(at.getTime()) || at < startOfMinute(now)) return false;
   }
   return true;
 }
@@ -150,7 +158,7 @@ export function usePlanBlock(): PlanBlockHook {
 
   const schedule = useCallback<PlanBlockSchedule>(
     async (task, start, minutes, calendars) => {
-      if (!canPlanBlock(task, start, minutes) || savingRef.current) {
+      if (!canPlanBlock(task, start, minutes, new Date()) || savingRef.current) {
         return false;
       }
 
