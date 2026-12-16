@@ -104,6 +104,8 @@
   font-weight: 600;
 }
 .fv-kicker--ok { color: var(--ok); }
+/* The app's green is a fill; as small text on the dark page it needs to be lighter (5.5:1). */
+:root[data-theme="dark"] .fv-kicker--ok { color: #52a656; }
 .fv-now-title {
   overflow: hidden;
   color: var(--text);
@@ -130,8 +132,9 @@ button.fv-now-title:hover { text-decoration: underline; text-decoration-color: v
 
 .fv-stars { display: inline-flex; }
 .fv-stars button {
-  width: 22px;
-  height: 22px;
+  /* 24px: the smallest target WCAG 2.2 asks for. */
+  width: 24px;
+  height: 24px;
   display: grid;
   place-items: center;
   border-radius: var(--r-xs);

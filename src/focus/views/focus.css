@@ -92,6 +92,8 @@
   --fx-muted: #6f6a62;
   --fx-rust: #a8402e;
   --fx-rust-hover: #8f3424;
+  /* Rust as text: the fill above reads on paper, not on the dark surfaces. */
+  --fx-rust-ink: #a8402e;
   --fx-navy: #1e2a36;
   --fx-cream: #f3e9d2;
   --fx-cream-border: #d8c9a6;
@@ -122,6 +124,7 @@
   --fx-muted: #a39b8e;
   --fx-rust: #a8402e;
   --fx-rust-hover: #8f3424;
+  --fx-rust-ink: #d9745c;
   --fx-navy: #1e2a36;
   --fx-cream: #2a2620;
   --fx-cream-border: #443e34;
@@ -311,7 +314,7 @@
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--fx-rust);
+  color: var(--fx-rust-ink);
   margin: 0 0 8px 0;
   line-height: 1.3;
 }
@@ -1027,7 +1030,7 @@
 /* Section eyebrows are the sans in bold; small field labels stay mono. */
 .focus-theme .fx-eyebrow {
   font-family: var(--fx-sans); font-weight: 700; font-size: 11px;
-  letter-spacing: .16em; text-transform: uppercase; color: var(--fx-rust);
+  letter-spacing: .16em; text-transform: uppercase; color: var(--fx-rust-ink);
 }
 .focus-theme .fx-label { font-family: var(--fx-mono); font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--fx-ink); }
 .focus-theme .fx-muted { color: var(--fx-muted); }
@@ -1057,7 +1060,7 @@
   width: 26px; height: 26px; border: 1px solid var(--fx-hairline); background: var(--fx-surface);
   color: var(--fx-hairline); font-size: 13px; line-height: 1; padding: 0; cursor: pointer;
 }
-.focus-theme .fx-quality .fx-star[aria-pressed="true"] { color: var(--fx-rust); border-color: var(--fx-rust); }
+.focus-theme .fx-quality .fx-star[aria-pressed="true"] { color: var(--fx-rust-ink); border-color: var(--fx-rust-ink); }
 .focus-theme .fx-quality-ask { font-size: 13px; color: var(--fx-muted); }
 .focus-theme .fx-hint { display: flex; flex-wrap: wrap; gap: 6px 16px; justify-content: center; font-size: 12px; color: var(--fx-muted); }
 .focus-theme .fx-link { background: none; border: 0; padding: 0; font: inherit; color: var(--fx-muted); cursor: pointer; }
@@ -1123,7 +1126,7 @@
 .focus-theme .fx-trail-item:hover .fx-trail-tools, .focus-theme .fx-trail-item:focus-within .fx-trail-tools { opacity: 1; }
 @media (hover: none) { .focus-theme .fx-trail-tools { opacity: 1; } }
 .focus-theme .fx-trail-tools .fx-star { background: none; border: 0; padding: 0 1px; color: var(--fx-hairline); cursor: pointer; font-size: 13px; }
-.focus-theme .fx-trail-tools .fx-star[aria-pressed="true"] { color: var(--fx-rust); }
+.focus-theme .fx-trail-tools .fx-star[aria-pressed="true"] { color: var(--fx-rust-ink); }
 
 
 /* Gentle guidance: plan the next block. */
@@ -1160,7 +1163,7 @@
 .focus-theme .fx-sc-lengths button[aria-pressed="true"] { background: var(--fx-chip-selected-bg); color: var(--fx-chip-selected-color); font-weight: 700; }
 .focus-theme .fx-sc-running { margin: 0; text-align: center; font-family: var(--fx-type); font-weight: 700; font-size: clamp(20px, 2.6vw, 32px); letter-spacing: 0.04em; color: var(--fx-ink); }
 .focus-theme .fx-sc-eyebrow, .focus-theme .fx-sc-kicker { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; }
-.focus-theme .fx-sc-eyebrow { color: var(--fx-rust); }
+.focus-theme .fx-sc-eyebrow { color: var(--fx-rust-ink); }
 .focus-theme .fx-sc-kicker { color: var(--fx-muted); font-size: 11px; }
 .focus-theme .fx-sc-clock {
   background: var(--fx-cream); border: 4px solid var(--fx-frame-color, var(--fx-navy)); box-shadow: 8px 8px 0 var(--fx-frame-color, var(--fx-navy)); padding: 6px clamp(16px, 4vw, 40px); color: #2b3442;
@@ -1192,6 +1195,8 @@
 }
 .focus-theme .fx-sc-card { flex: none; width: min(100%, 1060px); margin: 4px auto 0; box-sizing: border-box; padding: 20px 22px; background: var(--fx-card); border: var(--fx-frame); box-shadow: var(--fx-drop); display: flex; flex-direction: column; gap: 14px; }
 .focus-theme .fx-sc-card--done { background: #dfe3cf; }
+/* The grey of the card's labels, a step darker on its green tint (4.5:1). */
+:root:not([data-theme="dark"]) .focus-theme .fx-sc-card--done { --fx-muted: #625d55; }
 .focus-theme .fx-sc-logged { display: flex; gap: 16px; align-items: center; }
 .focus-theme .fx-sc-check { width: 40px; height: 40px; flex: none; display: grid; place-items: center; background: #5d9443; color: #fff; font-size: 22px; border: 3px solid #2c4a22; box-shadow: inset 2px 2px 0 rgba(255,255,255,.35); }
 .focus-theme .fx-sc-title { margin: 2px 0 0; font-family: var(--fx-serif); font-weight: 400; font-size: clamp(20px, 2.4vw, 26px); color: var(--fx-ink); }

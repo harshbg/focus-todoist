@@ -123,7 +123,7 @@ export function ProgressView() {
 
     <section className="fx-section" aria-labelledby="pg-temple-title">
       <div className="fx-section-head"><div><p className="fx-eyebrow">{t('progress.weeklyTemple')}</p><h2 className="fx-h2" id="pg-temple-title">{t('progress.templeTitle')}</h2></div>
-        <aside className="pg-stat"><strong className="pg-stat-value"><Duration minutes={data.temple.minutes} /></strong><span className="pg-stat-note">{t('progress.ofTarget', { target: number.format(data.temple.target / 60) })}</span></aside></div>
+        <div className="pg-stat"><strong className="pg-stat-value"><Duration minutes={data.temple.minutes} /></strong><span className="pg-stat-note">{t('progress.ofTarget', { target: number.format(data.temple.target / 60) })}</span></div></div>
       <TempleScene blocks={data.temple.blocks} totalBlocks={data.temple.totalBlocks}
         counter={t('progress.templeCounter', { blocks: data.temple.blocks, total: data.temple.totalBlocks })}
         caption={t('progress.templeCaption')}
@@ -147,11 +147,11 @@ export function ProgressView() {
     </section>
 
     <section className="fx-section" aria-labelledby="pg-attention-title">
-      <div className="fx-section-head"><div><p className="fx-eyebrow">{t('progress.attentionMap')}</p><h2 className="fx-h2" id="pg-attention-title">{t('progress.attentionTitle')}</h2></div><aside className="fx-eyebrow">{t('progress.attentionRange')}</aside></div>
+      <div className="fx-section-head"><div><p className="fx-eyebrow">{t('progress.attentionMap')}</p><h2 className="fx-h2" id="pg-attention-title">{t('progress.attentionTitle')}</h2></div><div className="fx-eyebrow">{t('progress.attentionRange')}</div></div>
       <div className="pg-heat"><div className="pg-heat-labels" aria-hidden="true"><span />{ATTENTION_SLOTS.map((_, index) => <span key={index}>{t(`progress.slot.${index}` as TranslationKey)}</span>)}</div>
         {data.map.levels.map((row, day) => <div className="pg-heat-row" key={day}><span>{t(dayKeys[day])}</span>{row.map((level, slot) => <span key={slot} className="pg-heat-cell" data-level={level} title={t('progress.heatTooltip', { day: t(dayKeys[day]), slot: t(`progress.slot.${slot}` as TranslationKey), minutes: number.format(data.map.minutes[day][slot]) })} />)}</div>)}
       </div>
-      <aside className="pg-heat-best fx-card"><p className="fx-eyebrow">{t('progress.bestWindow')}</p><strong>{bestLabel}</strong><p>{best ? <><Duration minutes={best.minutes} /> {t('progress.loggedInWindow')}</> : t('progress.noWindowNote')}</p></aside>
+      <div className="pg-heat-best fx-card"><p className="fx-eyebrow">{t('progress.bestWindow')}</p><strong>{bestLabel}</strong><p>{best ? <><Duration minutes={best.minutes} /> {t('progress.loggedInWindow')}</> : t('progress.noWindowNote')}</p></div>
       <div className="pg-legend"><span>{t('progress.quiet')}</span>{[0, 1, 2, 3, 4].map((level) => <i key={level} className="pg-heat-cell" data-level={level} />)}<span>{t('progress.strong')}</span></div>
     </section>
 
@@ -174,17 +174,17 @@ export function ProgressView() {
       </form>
     </section>
 
-    <section className="fx-section" aria-labelledby="pg-footprint-title"><div className="fx-section-head"><div><p className="fx-eyebrow">{t('progress.pixelFootprint')}</p><h2 className="fx-h2" id="pg-footprint-title">{t('progress.footprintTitle')}</h2></div><aside className="fx-eyebrow">{t('progress.brickKey')}</aside></div>
+    <section className="fx-section" aria-labelledby="pg-footprint-title"><div className="fx-section-head"><div><p className="fx-eyebrow">{t('progress.pixelFootprint')}</p><h2 className="fx-h2" id="pg-footprint-title">{t('progress.footprintTitle')}</h2></div><div className="fx-eyebrow">{t('progress.brickKey')}</div></div>
       <FootprintChart days={data.footprint.map((day, index) => ({ ...day, label: index % 5 === 0 ? shortDate.format(parseISO(day.date)) : undefined }))} ariaLabel={t('progress.footprintDescription')} />
       <p className="fx-eyebrow">{t('progress.recentLogs')}</p><p>{data.recent.length ? data.recent.map(({ date, minutes }, index) => <span key={date}>{index > 0 && ' · '}{dateFormat.format(parseISO(date))} · <Duration minutes={minutes} /></span>) : t('progress.noRecent')}</p>
     </section>
 
-    <section className="fx-section" aria-labelledby="pg-trophies-title"><div className="fx-section-head"><div><p className="fx-eyebrow">{t('progress.trophyCabinet')}</p><h2 className="fx-h2" id="pg-trophies-title">{t('progress.trophyTitle')}</h2></div><aside className="fx-eyebrow">{t('progress.unlockedCount', { count: data.unlocked.length, total: data.trophies.length })}</aside></div>
+    <section className="fx-section" aria-labelledby="pg-trophies-title"><div className="fx-section-head"><div><p className="fx-eyebrow">{t('progress.trophyCabinet')}</p><h2 className="fx-h2" id="pg-trophies-title">{t('progress.trophyTitle')}</h2></div><div className="fx-eyebrow">{t('progress.unlockedCount', { count: data.unlocked.length, total: data.trophies.length })}</div></div>
       <div className="pg-world fx-card"><WorldScene unlocked={data.unlocked.map((item) => item.trophy.id)} ariaLabel={t('progress.worldScene', { count: data.unlocked.length })} /><div className="pg-world-copy"><p className="fx-eyebrow">{t('progress.currentWorld')}</p><h3>{t(`progress.world.${worldStage(data.unlocked.length)}` as TranslationKey)}</h3><p>{t('progress.worldCopy')}</p><div className="pg-next"><p className="fx-eyebrow">{t('progress.nextUp')}</p>{data.upcoming.length ? <ul>{data.upcoming.map((item) => <li key={item.trophy.id}><TrophyName trophy={item.trophy} /> · {item.trophy.family === 'bigWeek' ? <Duration minutes={item.value} /> : number.format(item.value)} / {item.trophy.family === 'bigWeek' ? <Duration minutes={item.trophy.goal} /> : number.format(item.trophy.goal)}</li>)}</ul> : <p>{t('progress.allEarned')}</p>}</div></div></div>
       <div className="pg-trophies">{data.trophies.map((item) => <article className={`pg-trophy${item.unlocked ? ' is-unlocked' : ''}`} key={item.trophy.id}>
         <p className="pg-trophy-tier">{t(tierKeys[item.trophy.tier])} · {item.unlocked ? t('progress.unlocked') : t('progress.toGo', { percent: Math.round((1 - item.progress) * 100) })}</p>
         <h3 className="pg-trophy-title" id={`pg-trophy-${item.trophy.id}`}><TrophyIcon tier={item.trophy.tier} /><TrophyName trophy={item.trophy} /></h3><p className="pg-trophy-blurb">{item.trophy.id === 'bigWeek-2400' ? t('progress.blurb.fortyWeek') : t(blurbKeys[item.trophy.family])}</p>
-        <div className="pg-trophy-bar" role="progressbar" aria-labelledby={`pg-trophy-${item.trophy.id}`} aria-valuenow={item.value} aria-valuemin={0} aria-valuemax={item.trophy.goal}><span style={{ width: `${item.progress * 100}%` }} /></div><p className="pg-trophy-count">{item.trophy.family === 'bigWeek' ? <Duration minutes={item.value} /> : number.format(item.value)} / {item.trophy.family === 'bigWeek' ? <Duration minutes={item.trophy.goal} /> : number.format(item.trophy.goal)}</p>
+        <div className="pg-trophy-bar" role="progressbar" aria-labelledby={`pg-trophy-${item.trophy.id}`} aria-valuenow={Math.min(item.value, item.trophy.goal)} aria-valuemin={0} aria-valuemax={item.trophy.goal}><span style={{ width: `${item.progress * 100}%` }} /></div><p className="pg-trophy-count">{item.trophy.family === 'bigWeek' ? <Duration minutes={item.value} /> : number.format(item.value)} / {item.trophy.family === 'bigWeek' ? <Duration minutes={item.trophy.goal} /> : number.format(item.trophy.goal)}</p>
       </article>)}</div>
     </section>
   </div>;

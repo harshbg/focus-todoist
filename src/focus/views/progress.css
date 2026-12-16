@@ -655,7 +655,7 @@
 }
 
 .focus-theme .pg-exempt-chips button:hover {
-  color: var(--fx-rust);
+  color: var(--fx-rust-ink);
 }
 
 /* --------------------------------------------------------------------------
@@ -808,7 +808,7 @@
 }
 
 .focus-theme .pg-trophy.is-unlocked .pg-trophy-tier {
-  color: var(--fx-rust);
+  color: var(--fx-rust-ink);
 }
 
 .focus-theme .pg-trophy-title {

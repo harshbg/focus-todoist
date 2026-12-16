@@ -89,6 +89,8 @@ export function ModeSettings() {
                   type="checkbox"
                   checked={isWork}
                   disabled={isBuiltIn}
+                  // Every row's box says "Work"; its name says which project, for a screen reader.
+                  aria-label={t('settings.modeWorkFor', { project: project.name })}
                   onChange={(e) => {
                     const next = toggleWorkProject(
                       prefs.workProjectIds,
