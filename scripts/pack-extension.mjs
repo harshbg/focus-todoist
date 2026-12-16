@@ -9,7 +9,11 @@ import { join } from 'node:path';
 
 const SOURCE = 'extension';
 const SHIPPED = /\.(js|json|html|css|png)$/;
-const OUT = process.argv[2] ?? 'dist/deep-work-blocker.zip';
+/* `--store`: the zip for the Chrome Web Store, which wants manifest.json at
+   the zip's root rather than in a folder (docs/focus/BLOCKER.md). */
+const STORE = process.argv.includes('--store');
+const OUT = process.argv.slice(2).find((arg) => !arg.startsWith('--'))
+  ?? (STORE ? 'dist/deep-work-blocker-store.zip' : 'dist/deep-work-blocker.zip');
 
 const crcTable = Array.from({ length: 256 }, (_, n) => {
   let c = n;
@@ -23,13 +27,14 @@ function crc32(bytes) {
 }
 
 // Inside a folder, so unzipping gives one folder to choose under "Load unpacked".
+const FOLDER = STORE ? '' : 'deep-work-blocker/';
 const files = readdirSync(SOURCE).filter((name) => SHIPPED.test(name) && !name.endsWith('.d.ts') && statSync(join(SOURCE, name)).isFile()).sort();
 const locals = [];
 const centrals = [];
 let offset = 0;
 for (const name of files) {
   const data = readFileSync(join(SOURCE, name));
-  const path = Buffer.from(`deep-work-blocker/${name}`);
+  const path = Buffer.from(`${FOLDER}${name}`);
   const crc = crc32(data);
   const local = Buffer.alloc(30);
   local.writeUInt32LE(0x04034b50, 0); local.writeUInt16LE(20, 4); local.writeUInt16LE(0, 6); local.writeUInt16LE(0, 8);

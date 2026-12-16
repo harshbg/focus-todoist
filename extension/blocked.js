@@ -9,7 +9,12 @@ const from = marker >= 0 ? location.search.slice(marker + 6) : '';
 
 const $ = (id) => document.getElementById(id);
 if (title) $('title').textContent = title;
-if (/^https:\/\//.test(app)) $('back').href = `${app.replace(/#.*$/, '')}#/sidecar`;
+// "Back to your task" only ever leads to the app itself (its own site or a preview of it).
+const APP_HOST = /^(todo\.harshgupta\.com|([a-z0-9-]+\.)?focus-todoist\.pages\.dev)$/;
+try {
+  const url = new URL(app);
+  if (url.protocol === 'https:' && APP_HOST.test(url.hostname)) $('back').href = `${url.origin}${url.pathname}#/sidecar`;
+} catch { /* The default link to the app stays. */ }
 if (/^https?:\/\//.test(from)) {
   try { $('site').textContent = new URL(from).hostname.replace(/^www\./, ''); } catch { /* left blank */ }
 }
